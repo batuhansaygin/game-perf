@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>mock</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+const gl = createContext();
+const quad = createProgram(gl);
+// The test server has no such file: the answer comes from --mock.
+fetch('remote-config.json?build=7').then((response) => response.json()).then(({ quads }) => {
+  function loop() {
+    for (let i = 0; i < quads; i++) drawQuad(gl, quad, -0.5, -0.5, 1, 1);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>clock</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+const gl = createContext();
+const quad = createProgram(gl);
+const start = performance.now();
+// Where the quad stands depends on all three clocks.
+function loop(stamp) {
+  const x = ((performance.now() - start) % 1000) / 1000 - 0.5;
+  const y = (stamp % 700) / 700 - 0.5;
+  const w = 0.1 + (Date.now() % 900) / 3000;
+  gl.clearColor(0, 0, 0.2, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  drawQuad(gl, quad, x, y, w, 0.2);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

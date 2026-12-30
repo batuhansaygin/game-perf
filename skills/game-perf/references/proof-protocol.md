@@ -1,0 +1,182 @@
+# Proof protocol
+
+How to take a number or a picture verdict that someone else can rely on. Read it before you quote either.
+
+Contents: [1 Conditions](#1-conditions) · [2 Cold and warm](#2-cold-and-warm) · [3 Runs and statistics](#3-runs-and-statistics) · [4 Comparing two states](#4-comparing-two-states) · [5 Attributing cost](#5-attributing-cost) · [6 Proving the picture](#6-proving-the-picture) · [7 Mistakes that have fooled people](#7-mistakes-that-have-fooled-people) · [8 The claim line](#8-the-claim-line)
+
+## 1 Conditions
+
+A timing is only as good as the conditions it was taken under. Check each line once per job and write the result into the report.
+
+| Condition | Why it matters | Check |
+|---|---|---|
+| Real GPU | A software renderer (SwiftShader, llvmpipe, WARP, "Basic Render Driver") is 10 to 100 times slower and spends its time elsewhere. Its milliseconds describe no player's machine. Automated browsers fall back to it silently. | `env.mjs` → `gpu.software`. The probe refuses timing runs on it unless `--allow-software`. CI runners usually have no GPU: counts only. |
+| The user's kind of window | A headless browser presents to no display: no vsync, no real compositor. Its frame rate is not what anybody sees. | Reproduce a complaint with `--headed`. Use headless for counts, cold starts and A/B. |
+| Display refresh | In a real window a frame lasts a whole number of refresh intervals (16.7 ms at 60 Hz, 8.3 ms at 120 Hz). A frame that needs 17 ms is shown for 33 ms at 60 Hz. | `env.mjs --headed` → `display.hz`. Read the interval histogram, not only the mean. |
+| Size and pixel ratio | Fill cost follows the pixel count: CSS width × height × ratio². A ratio of 2 is four times the pixels of 1. | Fix `--size` and `--dpr` to the user's values. `gl.contexts[]` shows the real canvas size. |
+| Build | A dev server ships unminified code with development checks and may reload the page when any file is saved. Debug builds of native engines are several times slower. | Measure a production build served as static files. If the complaint is about the dev build, reproduce it there first, then measure both. |
+| The game's own automatic quality | A governor that lowers resolution or effects when frames get slow hides a cost as a quality loss, and spends your gain on a higher step. | Pin it. Record its level in every run. Test the governor itself separately. A pin is a pin only when the run shows it: read the drawing-buffer size at the start and at the end of every run (`gl.contexts[]`). A switch that was renamed or removed pins nothing and says nothing. |
+| The game's own clock and live data | A scene lit by the real time of day, live weather or a server's state costs something else at night (lamps lit, other shadows) than at noon, and a check can lose its power when the light changes. | Pin the hour, the weather and the seed with the game's own debug switch. Name the hour next to every number. Measure day and night as two scenes. |
+| Visible and focused | Hidden tabs and covered windows are throttled or stopped. Two game windows share one GPU. | One visible, focused game window. The probe switches off Chrome's background throttling for its own browser only. |
+| Machine load | Other processes take CPU, GPU and memory bandwidth. | `env.mjs` → `cpu.busy`, `competing`. Every probe run is bracketed by the reference workload (`env.reference`): a drift over 10 % means the run was disturbed. |
+| Power and heat | Battery and low-power modes cap the CPU, the GPU and sometimes the refresh rate. A hot machine throttles. A laptop is plugged and unplugged during a day, and many are set to a low-power mode on battery and a high-power mode on mains: the same machine is then two machines. | `env.mjs` → `power`, at every run, not once; write the source and the mode beside every figure. Find the mode in which the user saw the problem (`symptoms.md` A.0) and measure in that mode and at full power. Let a hot machine cool. Phones: `mobile.md`. |
+| Automation marks | A page can see `navigator.webdriver`. Some games choose another quality tier or skip intros for bots. | The probe hides it by default. Search the game's source for `webdriver`. |
+| Watching tools | Open developer tools, a profiler, a recorder, an overlay, `--cpu-profile` and `--gl full` all cost time. | Timings come from runs without them. Use them to attribute, not to time. |
+| The user's browser profile | Extensions inject scripts into the page. The probe uses a clean profile. | If a number appears only in the user's profile, test there with extensions off. |
+
+`verdict.timing` sums this up: `ok`, `interleaved-only` or `counts-only`. It rules on your measuring conditions, not on the user's complaint.
+
+## 2 Cold and warm
+
+**Warm** means everything that can be cached is cached: what a returning player gets after the first minute. **Cold** means a first visit after install or update: where most freezes live. Say which one every number is.
+
+Caches on the web, from the page down:
+
+| Layer | Holds | A fresh browser profile clears it |
+|---|---|---|
+| HTTP cache, service worker, Cache Storage, IndexedDB | assets, WebAssembly, the game's own caches | yes |
+| Script engine code cache | compiled JavaScript and WebAssembly | yes |
+| Browser shader cache | translated and compiled programs, keyed by source | yes |
+| Driver and operating-system shader cache | compiled pipeline binaries, keyed by source | **no**; it survives browser restarts and often reboots |
+
+Because of the last line, a second "cold" run with a fresh profile links its programs in a fraction of the time, and a freeze of seconds vanishes from your measurement while every new player still gets it. `--cold` therefore also salts the shaders: each source gets a term that cannot change the output but makes the source unique for that page load, so nothing is served from any cache.
+
+- Two cold runs must agree. If the second is much faster, a cache is still in play and neither is a cold number.
+- A cold run measures your machine's compiler speed. The count of programs linked late and the frozen time are the result; on slower machines the freeze is longer, never shorter.
+- Native engines behave the same way (pipeline-state caches, driver caches). The honest cold test is a clean install on a device that has never run the game, or cleared engine and driver caches; see the engine's page.
+
+## 3 Runs and statistics
+
+- At least three warm runs per state and two cold ones. Report the median run and the range. Never the best run.
+- Leave the first seconds after a scene starts out of a "steady" phase, unless the first seconds are the complaint: then they are a phase of their own.
+- Report per phase:
+
+| Figure | Meaning |
+|---|---|
+| p50 | the typical frame |
+| p95, p99 | the bad frames |
+| 1 % low | frame rate of the slowest 1 % of frames: how stutter feels |
+| stalls over 50 / 100 / 250 ms | a stall is a frame longer than 50 ms and three times the median |
+| longest, `frozenMs` | the worst freeze, and the total time lost to stalls |
+| `smoothAfterMs` | when the last stall over 250 ms ended: how long the scene took to become smooth |
+
+- Averages hide stalls. 600 frames of 16.7 ms plus one freeze of 500 ms average 17.5 ms, "57 fps". The player remembers the half second.
+- Use milliseconds per frame, not frames per second, for gains. From 30 to 60 fps is 16.7 ms saved; from 120 to 240 fps is 4.2 ms.
+- With a frame cap the p50 is the refresh interval and anything shorter is invisible. Use `--uncapped`, `frames.scriptMs` or counts to see below it.
+- A gap in which the app requested no frame (rendering on demand) is idle time, not a stall.
+
+## 4 Comparing two states
+
+Three designs. Choose by what the switch allows and what the conditions permit.
+
+**Interleaved in one page**: the strongest design, valid even on a busy machine. Needs a switch that flips at run time. `--ab-off`, `--ab-on`: rounds of slices in the order off, on, on, off, each slice 20 settle frames and 120 measured. Both states meet the same disturbance within seconds, so it cancels. Verdict `improved` when the on state wins every round but at most one, of at least four, and the median difference exceeds 2 %. Check that the flip itself rebuilds nothing: `programsLinked` inside the slices must be 0.
+
+When the change removes work from one function, time that function too: wrap the one call, sum its milliseconds per frame, and compare the sums in the same slices. On a frame that waits for the GPU, three milliseconds less work on the main thread leave the frame interval where it was. Then the honest claim is the function's time, or the interval on a slower processor (`--cpu-throttle 2`, said as such), not a frame rate.
+
+**Separate runs in the order off, on, on, off**: a fresh browser each. Needed when the switch is fixed at build time or the claim is about loading or a cold start. The order cancels slow drift such as heat. `compare.mjs ab` says `improved` only when every on run beats every off run and the medians differ by more than 2 %. Overlap means `within-noise`: add runs or change design; do not argue.
+
+**Counts**: valid everywhere, including a software renderer. Draw calls, triangles, programs linked, bytes uploaded, render passes, allocations. First run the unchanged state twice: if its counts differ, the scenario is not deterministic yet. A count claim is not a time claim. "Draw calls 2 140 → 610" is true and useful; what it buys in milliseconds must be measured where timings are valid.
+
+Never: compare a number from another day, window size, scene, build or quality level; quote a difference from single runs; call a gain inside the noise an improvement; quote a gain while both states sit at the refresh interval (`capped: true`).
+
+## 5 Attributing cost
+
+- **Ablation** (`--ablate name=hide::show`): interleaved slices with one part hidden. Cost = frame time with everything minus frame time without the part.
+  - A part's cost is the ceiling of what optimising it can gain.
+  - Costs do not add up: passes are shared, and a hidden occluder makes what stood behind it dearer.
+  - "Hidden" must mean absent from every pass (shadows, depth pre-pass, reflections). If it only leaves the main pass, say so.
+  - Under a frame cap every cost reads zero: use `--uncapped`, or drained frames (below).
+  - `--uncapped` has two traps. A page with little main-thread work floods the browser's GPU process and can hang. And what the browser does once per *presented* frame (compositing the page over the canvas) is done for fewer frames than the game draws, so an uncapped interval can sit well under what the same frame costs at the display's rate. Compare parts with each other inside one mode; never set an uncapped figure against one taken at the display's rate.
+- **Drained frames**: stop the game's own loop and call its frame function back to back, closing each call with a one-pixel read of the canvas (`gl.readPixels(0, 0, 1, 1, ...)` on the default framebuffer). The read returns only when the GPU has finished everything before it, so the call's own duration is the time to finish one frame, main thread and GPU together. The GPU never idles between frames, so its clock stays at its highest, and the display's rate quantises nothing. Take the median of 20 to 30 frames per reading, alternate hidden and shown, several rounds. It is the steadiest way to price one part on a GPU-bound page. It leaves out everything after the game's frame: the browser's own compositing, the wait for the display. And it puts the main thread's work and the GPU's work one after the other, while at the display's rate the main thread already prepares the next frame as the GPU draws this one: a drained frame is longer than the interval the page needs (seen: 21 ms drained on a page that held 60 frames a second). Use it for the difference between two states, never as a forecast of the frame rate.
+- **Resolution test**: render at half the linear resolution for a moment. The share of frame time that disappears is the fill share. A test, never a fix.
+- **CPU profile** (`--cpu-profile`): self time per function over the phase. Use a production build with readable names or source maps.
+- **Stalls**: `stalls.list[].causes`, and `--stacks` to name the code that linked a program late or made a blocking query.
+- **Whole-machine GPU load**: the operating system's own counter of how busy the GPU is (macOS: `ioreg -r -d 1 -w 0 -c IOAccelerator`, "Device Utilization %"; Windows: the "GPU Engine" performance counters; Linux: `intel_gpu_top`, `radeontop`, `nvidia-smi`). It counts every process, so run one browser and close other GPU users. A frame rate under the refresh rate with the GPU half idle is not GPU-bound. The reverse does not hold: read the next point before you call a busy GPU the limit.
+- **The GPU's clock**: busy is not the same as at its limit. Laptop, phone and integrated GPUs scale their clock with the load: the power controller lowers the frequency until the GPU is busy nearly all the time, so a counter near 100 % is also what a GPU with three quarters of its capacity unused looks like. Utilisation × frame interval is therefore not GPU work, and two readings taken at different clocks cannot be set against each other. (Seen: 91 % busy at 24 frames a second with the GPU in its lowest performance state, a quarter of its top frequency; the frame's work at the top clock was 9 ms.) Read the performance state or the power draw beside the counter: macOS on Apple silicon `sudo powermetrics --samplers gpu_power -i 1000 -n 5` (active frequency and the share of each state); Linux with Intel graphics `intel_gpu_top` (requested and actual frequency) or `/sys/class/drm/card0/gt_act_freq_mhz`; NVIDIA `nvidia-smi --query-gpu=utilization.gpu,clocks.current.graphics,power.draw --format=csv -l 1`; Android with Adreno `/sys/class/kgsl/kgsl-3d0/gpuclk` and `gpubusy`. Names differ between driver versions: check what the machine offers. Capacity used = busy share × clock ÷ top clock; it is rough, because work that waits for memory does not speed up with the clock. Call a page GPU-bound when the capacity used is near 100 %, or when the clock is at its top and the GPU is busy.
+- **GPU timer queries**: offered by some browsers, switched off in many, and where offered not always a pass's cost. On Chrome with the Metal backend (2026) a 64 × 64 pass reported as many milliseconds as a 2048 × 2048 pass of the same shader, and the passes of one frame summed to two to four times the frame interval. Before you use them anywhere, run them on a page with known costs: a tiny pass must read near zero, and the passes must not sum to more than the frame. If either fails, attribute by ablation.
+- **What a profile cannot say here**: a CPU profile taken while GL calls are hooked (`--gl full`, `--stacks`) shows the hooks' cost in the hooked calls, which leave the browser's fast path. Take time shares from a run without hooks, and confirm a suspect by switching it off. And `scriptMs` contains the time the main thread spends blocked inside GL calls: on a GPU-bound page "40 ms of script" is mostly waiting.
+
+## 6 Proving the picture
+
+1. **Choose three to eight scenes**: the heaviest view, a close view of the main object, a far view, a dark one, one with the UI, and whatever the change could touch.
+2. **Make the frame repeatable.** `--freeze <js>` must leave the game in a state where two captures of one build are equal: clock fixed, animation, particles and physics paused or seeded, camera fixed, streaming finished, temporal effects settled. If the game has no such hook, add a debug-only one. `--settle` frames are drawn between the freeze and the shot.
+3. **Measure the noise.** Capture the unchanged build twice, in two separate browser runs (`a`, `a2`). `parity.mjs check` masks the pixels that differ between them. A mask over 5 % of the picture means the scene is not frozen: fix the freeze, do not raise the limit.
+4. **Capture with the change** (`b`): same build otherwise, same window, same GPU.
+5. **Check**: `parity.mjs check --a a --a2 a2 --b b --report out`. `within-noise` needs three limits to hold outside the mask, because three kinds of change hide from one another:
+   - at most 5 ppm of the pixels differ (summed channel difference over 24): bounds change spread over the picture;
+   - no 6 × 6 window holds more than 6 differing pixels: a missing bolt or a shifted decal is a few dozen neighbouring pixels, nothing as a share of two million and unmistakable in one window;
+   - no 16 × 16 block's mean colour shifts by more than one level beyond the noise: a shadow 2 % lighter or a dropped faint effect moves no single pixel past the step and still changes the picture.
+
+   `unproven` (mask too large) is not a pass.
+6. **Prove the check can fail.** `parity.mjs mutate` one capture and check against it: the verdict must be `changed`. Once per job, and again whenever a threshold is touched.
+7. **Look at the pictures.** Open the captures and the heat maps. Two equally wrong pictures pass every number: both black, both a loading screen, both without the main object.
+8. **Know what a still cannot show**: motion (animation, level-of-detail pops, shadow update rate, shimmer) and time-varying effects. For a change that touches those, compare a sequence captured at fixed time steps (`--virtual-clock`), or say plainly that it was judged by eye.
+
+Reading a `changed` verdict from the heat map:
+
+| Pattern | Likely meaning |
+|---|---|
+| thin outlines along geometry edges | antialiasing or coverage changed; draw order of coplanar surfaces |
+| one object lighter or darker | its lighting inputs changed: light list, shadow, material variant, tone mapping |
+| speckle inside one region | a noise source is not frozen (dither, stochastic effects): fix the freeze, retake `a` and `a2` |
+| changes inside transparent areas | blend order changed (batching or instancing re-sorted the draws) |
+| a solid block | an object or UI element is missing or extra |
+
+A cache, a store or a skipped pass can also be proved by recomputation: in a debug mode the old path runs beside the new one every frame and every value (texel, ray result, matrix) is compared. Three rules make that a proof:
+
+- It must be able to fail. Plant a stale value on purpose and demand a minimum effect from it ("at least 2 000 texels differ"), not merely more than zero.
+- A self-check that fires in one run and not in the next is telling you that its power depends on the scene's state. Find the state and pin it. (Seen: parked objects hidden from a light on the horizon at night; the planted fault changed no texel, and "0 differences" proved nothing.)
+- It must count the saved work as well as the equal result: draws, triangles or calls with the step off and on. A store keyed on a counter that another part of the engine bumps every frame is exact and saves nothing.
+
+Thresholds may be tightened freely and never loosened to pass. A real but small difference makes the fix near-lossless: show it to the user and let them decide.
+
+Native engines follow the same steps with their own screenshot commands, a fixed capture frame rate and seed, and enough still frames for temporal antialiasing to settle.
+
+## 7 Mistakes that have fooled people
+
+| Mistake | What it produced | Rule |
+|---|---|---|
+| Timing on a software renderer | "optimisations" tuned for a CPU rasteriser | check the renderer string in every run |
+| Treating a headless figure as the player's | "it runs at 70 fps" against a user who sees 25 | reproduce in a real window first |
+| A fresh profile called cold | a multi-second first-visit freeze that the second run no longer showed | salt the shaders; two cold runs must agree |
+| Dev server during a run | a page reload in the middle of a measurement when another file was saved | static production build |
+| A second game window open | both ran at half speed | one visible game window |
+| Timing on a busy machine | a threefold swing between identical runs | reference drift, `verdict.timing`, interleave or count |
+| Automatic quality left on | the gain went into a higher quality step and the timing "did not move" | pin and record the level |
+| Both states at the refresh cap | a real GPU saving measured as zero | `--uncapped` or counts |
+| An average frame rate | a game with half-second freezes reported as smooth | percentiles and stalls |
+| The warm-up measured as steady state | compile stalls counted as steady cost | separate phases |
+| On-demand rendering | idle gaps reported as freezes | `frames.idle` |
+| A changed light count or MSAA sample count at run time | every shader program rebuilt mid-game, seconds of freeze | watch `programsLinked` after any quality or light change |
+| An automated browser recognised by the game | a different quality tier than a player's | hidden by default; search for `webdriver` |
+| A raised picture threshold | a visible change shipped as "within noise" | never loosen; offer it |
+| A screenshot of the loading screen | "identical" pictures of nothing | look at every capture |
+| A profiler left attached | its overhead in the baseline, not in the "after" | timings without tools |
+| Time shares read from a profile with call hooks on | "uniform uploads are a third of the main thread", and a fix that was exact and gained nothing | profile without hooks; confirm by switching the suspect off |
+| An exact fix that saved no work | a store redrawn every frame, keyed on a version counter the engine itself bumps every frame | the proof counts the saved work too |
+| A planted fault that could not show | "0 differences" from a comparison that could not see the changed part in that light | demand a minimum effect; pin the game's clock |
+| A test server that does not watch files | a proof that ran on the code of the server's first request | before a proof, find a new identifier in the code the server really serves |
+| A pin that pinned nothing | figures for a canvas a third smaller than the one named, because the URL switch no longer existed | read the canvas size at the start and the end |
+| Timer queries read as pass costs | 99 ms of "GPU time" inside a 30 ms frame | validate on a page with known costs |
+| Slow frames counted per second across two frame rates | the faster state "had more frames over 25 ms" because it had more frames | compare shares, or a limit above both states' usual frame |
+| A main-thread saving expected as frame rate on a GPU-bound frame | "no gain" for 3 ms of removed work | classify first; time the function; test with a slowed processor |
+| Two measuring browsers at once | every timing of both invalid; the reference workload drifted 40 % | one browser; a lock file between agents |
+| An uncapped figure set against one at the display's rate | "the night scene costs twice the day scene" (22.5 ms uncapped against 41 ms); held to the display they were 36 and 39 ms | compare inside one mode |
+| A light page run with frames uncapped | the page hung: frames were queued faster than the GPU process drained them | drained frames |
+| A drained frame time read as the frame interval | "21 ms a frame, so 47 fps at best" for a page that held 60 | drained time prices differences; the rate comes from a run at the display's rate |
+| GPU utilisation read as GPU work | "91 % busy at 41 ms a frame: 38 ms of GPU work, GPU-bound" for a frame that needed 9 ms; the GPU sat in its lowest clock state | read the clock state or the power draw beside the counter |
+| A measuring browser beside the user's own test | the user's window at 40 frames a second while the run beside it read 60: both figures wrong, and the user judged the game on those minutes | never measure while the user is testing; their window is the instrument, record it |
+| Your own test suite, build or smoke run beside a measurement | a "clean" figure whose quartiles were five times wider than its repeat's | while a measurement runs or waits to start, nothing else of yours runs |
+| Measuring in another power mode than the user's | an evening of figures taken on mains, 50 to 75 frames a second, for a complaint of 20 to 30 that was made on battery with the system's low-power mode on | read the power log for the time of the complaint before the first measurement; record source and mode with every figure; keep two baselines |
+
+## 8 The claim line
+
+Every number in a report carries its conditions, in one line next to it or once per table:
+
+```
+steady-drive: p50 12.4 ms, p99 19.8 ms, 1 % low 48 fps, no stall over 50 ms
+(median of 3 warm runs; 1728 x 1000 at ratio 2; real window, 120 Hz; Apple M3 Max GPU;
+production build; vsync on; machine otherwise idle, reference drift 2 %)
+```
+
+If a condition was not met, the line says so: "busy machine: counts only", "software renderer", "emulated 4 × CPU slowdown". A number without its conditions is not a result.

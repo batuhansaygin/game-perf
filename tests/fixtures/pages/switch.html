@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>switch</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+const gl = createContext();
+const quad = createProgram(gl);
+// Two switches a comparison can flip: fewer quads, and a part of its own.
+window.cheap = false;
+window.crowd = true;
+function loop() {
+  const quads = (window.cheap ? 10 : 60) + (window.crowd ? 40 : 0);
+  for (let i = 0; i < quads; i++) drawQuad(gl, quad, -0.5, -0.5, 1, 1);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

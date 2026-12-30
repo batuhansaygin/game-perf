@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>three</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+// Announces objects the way three.js does, with the fields the census reads. No library is loaded.
+const announce = (object) => window.__THREE_DEVTOOLS__?.dispatchEvent(new CustomEvent('observe', { detail: object }));
+const geometry = { uuid: 'g', type: 'BoxGeometry', attributes: { position: { count: 36 } } };
+const material = { uuid: 'm', type: 'MeshBasicMaterial' };
+const meshes = [1, 2, 3].map(() => ({ isMesh: true, type: 'Mesh', geometry, material }));
+const scene = { isScene: true, type: 'Scene', name: 'level', children: meshes };
+scene.traverse = scene.traverseVisible = (visit) => { visit(scene); meshes.forEach(visit); };
+announce(scene);
+const gl = createContext();
+const quad = createProgram(gl);
+function loop() {
+  drawQuad(gl, quad, -0.5, -0.5, 1, 1);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

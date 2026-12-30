@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>cpu</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+const gl = createContext();
+const quad = createProgram(gl);
+// Its own frame callback: a function called by another may be inlined into it and lose its name.
+// No calls in the loop, so the time is the function's own.
+// Short and run many times a frame: a long loop in a rarely called function is compiled while it
+// runs, and a profile that starts later can file its time under "(program)".
+function burnCycles() {
+  let x = 0;
+  for (let i = 0; i < 3e5; i++) x += Math.sqrt(x + i);
+  window.sink = x;
+  requestAnimationFrame(burnCycles);
+}
+function frameLoop() {
+  drawQuad(gl, quad, -0.5, -0.5, 1, 1);
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
+for (let n = 0; n < 10; n++) requestAnimationFrame(burnCycles);
+</script>
+</body>
+</html>

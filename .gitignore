@@ -1,0 +1,5 @@
+node_modules
+game-perf-out
+*.cpuprofile
+.DS_Store
+evals/results

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>heavy</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+// A fragment shader that takes a driver long to compile. ?nonce makes it new to every cache.
+const gl = createContext();
+const quad = createProgram(gl);
+const nonce = query('nonce', 1);
+let lines = '';
+for (let i = 0; i < 1500; i++) {
+  lines += `v = fract(sin(v * ${(i + 1.5).toFixed(2)} + uv.x) * ${(43758.5 + i + nonce).toFixed(2)}) + pow(abs(uv.y + v), ${(1 + (i % 7) / 10).toFixed(2)});\n`;
+}
+window.compile = () => {
+  const fragment = `#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main() {\nvec2 uv = gl_FragCoord.xy / 100.0;\nfloat v = 0.0;\n${lines}o = vec4(v);\n}`;
+  const vertex = `#version 300 es\nvoid main() { gl_Position = vec4(0); }`;
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.finish();
+  window.__gameperf?.mark('linked');
+};
+function loop() {
+  drawQuad(gl, quad, -0.5, -0.5, 1, 1);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

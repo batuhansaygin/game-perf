@@ -1,0 +1,24 @@
+{
+  "name": "game-perf",
+  "description": "Measure and fix frame rate, stutter and load time in browser, desktop and mobile games without changing the picture.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": {
+    "name": "batuhansaygin",
+    "url": "https://github.com/batuhansaygin"
+  },
+  "homepage": "https://github.com/batuhansaygin/game-perf",
+  "repository": "https://github.com/batuhansaygin/game-perf",
+  "keywords": [
+    "performance",
+    "fps",
+    "frame-rate",
+    "stutter",
+    "game-development",
+    "webgl",
+    "webgpu",
+    "threejs",
+    "profiling",
+    "optimization"
+  ]
+}

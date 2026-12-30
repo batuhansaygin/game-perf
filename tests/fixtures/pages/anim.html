@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>anim</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+const gl = createContext(200, 150);
+const quad = createProgram(gl);
+let frame = 0;
+window.paused = false;
+const hud = document.createElement('p');
+hud.textContent = 'score 100';
+hud.style.color = '#fff';
+document.body.append(hud);
+function loop() {
+  if (!window.paused) frame++;
+  gl.clearColor(0, 0, 0.3, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  drawQuad(gl, quad, Math.sin(frame / 30) * 0.5, -0.25, 0.5, 0.5);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

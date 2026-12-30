@@ -1,0 +1,19 @@
+{
+  "name": "game-perf",
+  "owner": {
+    "name": "batuhansaygin",
+    "url": "https://github.com/batuhansaygin"
+  },
+  "metadata": {
+    "description": "game-perf: measure and fix frame rate, stutter and load time in games without changing the picture.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "game-perf",
+      "source": "./",
+      "description": "Measure and fix frame rate, stutter and load time in browser, desktop and mobile games without changing the picture.",
+      "category": "development"
+    }
+  ]
+}

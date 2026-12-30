@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>glsl</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+// Both shader languages, with a main() that only a comment holds: every shader must still compile.
+const gl = createContext();
+const quad = createProgram(gl);
+const old = document.createElement('canvas');
+old.width = old.height = 16;
+const gl1 = old.getContext('webgl');
+const program = gl1.createProgram();
+const sources = [
+  [gl1.VERTEX_SHADER, 'attribute vec2 p;\n/* void main() { */\nvoid main(void) {\n  gl_Position = vec4(p, 0, 1);\n}'],
+  [gl1.FRAGMENT_SHADER, 'precision mediump float;\n// void main() {\nvoid main() { gl_FragColor = vec4(1); }'],
+];
+for (const [type, source] of sources) {
+  const shader = gl1.createShader(type);
+  gl1.shaderSource(shader, source);
+  gl1.compileShader(shader);
+  if (!gl1.getShaderParameter(shader, gl1.COMPILE_STATUS)) console.error(gl1.getShaderInfoLog(shader));
+  gl1.attachShader(program, shader);
+}
+gl1.linkProgram(program);
+if (!gl1.getProgramParameter(program, gl1.LINK_STATUS)) console.error(gl1.getProgramInfoLog(program));
+function loop() {
+  gl.clearColor(0, 0, 0.2, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  drawQuad(gl, quad, -0.5, -0.5, 1, 1);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>programs</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+const gl = createContext();
+const base = createProgram(gl);
+const count = query('n', 12);
+const at = query('at', 60);
+let frame = 0;
+function loop() {
+  drawQuad(gl, base, -1, -1, 0.5, 0.5);
+  if (++frame === at) {
+    for (let i = 0; i < count; i++) {
+      // A colour of its own makes every source different, so nothing comes from a cache.
+      const program = createProgram(gl, 'vec4(' + (Math.random()).toFixed(6) + ', ' + (i / count).toFixed(6) + ', 0.0, 1.0)');
+      drawQuad(gl, program, (i % 10) / 10, 0, 0.08, 0.08);
+    }
+    window.__gameperf?.mark('programs-linked');
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

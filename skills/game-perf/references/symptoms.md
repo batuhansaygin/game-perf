@@ -1,0 +1,168 @@
+# Symptoms: from what the user feels to what to measure
+
+One section per kind of problem. Each gives the first measurements, a decision path, and the usual causes in the order they are usually found. A cause counts only when its "confirm by" check came out positive; until then it is a hypothesis. Field names are from the probe's output (`tools.md`); for a native engine take the same figures from its profiler (the engine's page says how).
+
+Contents: [A Steady low frame rate](#a-steady-low-frame-rate) · [B Hitches](#b-hitches) · [C Load and first frames](#c-load-and-first-frames) · [D Worse over time](#d-worse-over-time) · [E Uneven pacing](#e-uneven-pacing) · [F Only on weak hardware](#f-only-on-weak-hardware)
+
+A game often has several of these at once. Split them by phase and work on each separately, because their fixes differ.
+
+## A Steady low frame rate
+
+Every frame is slow. `frames.p50` is well above the display's refresh interval and `p95` is close to `p50`.
+
+**0. In which power mode did the user see it?** Ask this before the first measurement. A laptop or a phone is two machines: plugged in at full power, and on battery in a low-power or battery-saver mode that caps the GPU's and the CPU's clocks and sometimes the refresh rate. Many laptops switch between the two by themselves when the charger goes in or out. What counts is the mode at the time the user saw the problem, not the mode now. Read it where the system keeps it:
+
+- macOS: `pmset -g custom` (per source: `powermode` or `lowpowermode`; 1 = low power, 2 = high power) and `pmset -g log | grep -E "Using (AC|Batt)"` for the times of the changes;
+- Windows: `powercfg /getactivescheme`, the battery-saver switch, `powercfg /batteryreport` for the history;
+- Linux: `powerprofilesctl get`, `upower -d`;
+- phones: battery saver, Low Power Mode (`mobile.md`); Safari then caps animation frames at 30 a second.
+
+Then take two baselines, one in the user's mode and one at full power, and say which figure belongs to which. A game that holds its rate at full power and falls to a third of it in the low-power mode has a real problem, because many players are on battery: its frame is too expensive for a capped GPU, and the cure is a cheaper frame or a quality governor that reacts to it (`fixes.md`), not the advice to plug in. But it is a different problem from "slow on a strong machine", and an hour of profiling at full power will not find it. (Seen: a complaint of 20 to 30 frames a second on a strong laptop. Every measurement was taken on mains, where the same view held 50 to 75. The power log showed that each complaint had been made on battery, where the system's low-power mode was on by setting; the user's own window read 23 frames a second there and 50 to 75 a few minutes later on mains. Found after six hours, in the power log. One clean pair and a correlation: treat it as a first question, not as a law.)
+
+**1. Is the rate quantised?** In a real window a frame lasts a whole number of refresh intervals. If the intervals cluster at 33.3 ms on a 60 Hz display, the game may need only 17 to 20 ms: a small gain doubles the frame rate. On a 120 Hz display the steps are 8.3, 16.7, 25 and 33.3 ms. Run once with `--uncapped` to see the true frame time.
+
+**1b. Is the page paced, and not overloaded?** A frame that misses a refresh interval is shown one interval later. The GPU then waits for part of the time, and a GPU that scales its clock answers by slowing down, which makes the next frame late as well. A page can settle at a half or a third of the refresh rate while the GPU reports itself busy at a fraction of its clock. Signs:
+
+- the same view gives two different steady rates in one session, with nothing changed in between;
+- a small change doubles the rate (hiding an overlay, closing a panel);
+- the drained frame time (`proof-protocol.md` §5) is well under the interval the page shows;
+- the GPU draws little power while its busy counter is high.
+
+Confirm by reading the GPU's clock state at both rates. Lower settings do not cure this state reliably: the page draws less and the GPU slows down further. Find what tips the frame over its interval or keeps it waiting: an effect that makes the browser composite the canvas itself (6), a blocking read-back, work that arrives late in the frame. (Seen: a 3D scene with two translucent panels over it that used `backdrop-filter`. With the filter on, the page sat at 28 frames a second or at 60, by chance; with it off, at 60 in every reading. The GPU's work per frame differed by half a millisecond. Measured in a headless browser on a laptop GPU; treat it as a pattern to test for, not as a law.)
+
+**2. Which side is the limit?**
+
+| Observation | Limit | Go to |
+|---|---|---|
+| the system's GPU load is near 100 % **at its top clock** and the frame rate is under the refresh rate | the GPU, whatever `scriptMs` says: the main thread waits inside GL calls, so `scriptMs` ≈ frame time on a GPU-bound page too | 4, then 5 |
+| the GPU load is near 100 % at a low clock | not the GPU's capacity: the page is paced | 1b |
+| `frames.scriptMs` ≈ frame time **and** the GPU is far from busy | the main thread: game code and draw submission | 3 |
+| `scriptMs` short; frame time falls sharply at half the render resolution | fill: pixels, overdraw, post-processing, antialiasing | 4 |
+| `scriptMs` short; frame time does not follow resolution; draw calls or triangles high | draw-call handling in the GPU process, or vertex load | 5 |
+| none of these; the page has a DOM interface over the canvas | the compositor | 6 |
+
+Read the GPU load and its clock first (`proof-protocol.md` §5: the operating system's counters, one browser only). It costs two commands and it settles the question that `scriptMs` cannot.
+
+The resolution test is a test. Lowering resolution is never the fix unless the user asks for it.
+
+**3. Main-thread limit.** Take `--cpu-profile` and read the top functions by self time.
+
+| Cause | Confirm by |
+|---|---|
+| draw submission: thousands of calls, each with its own uniform uploads and state changes | `gl.perFrame.drawCalls` in the thousands; renderer functions at the top of the profile; `--gl full` shows uniform uploads per frame |
+| scene traversal: matrix updates, culling and sorting of many objects every frame | profile shows update, cull or sort functions; object count from `--three` |
+| game logic, physics, pathfinding, animation | their functions lead the profile; `--ablate` by disabling a system |
+| garbage produced every frame | `heap` saw-tooth; frequent minor collections in the profile |
+| interface work: text and layout updated every frame | style and layout entries in `long` or the trace; the frame is fast with the HUD hidden |
+| a second render loop, or the scene rendered twice | more than one frame callback per frame; twice the expected draw calls |
+
+**4. Fill limit.**
+
+| Cause | Confirm by |
+|---|---|
+| too many pixels: a high pixel ratio on a large canvas | `gl.contexts[].width × height` against the CSS size |
+| multisampling on large targets | `msaaSamples[]`, context attribute `antialias` |
+| full-resolution post-processing chain | hide passes one by one with `--ablate` |
+| overdraw: stacked transparent layers, particles, foliage | hide the suspects with `--ablate`; an overdraw view if the engine has one |
+| expensive fragment shaders on large surfaces | ablate by material |
+| shadow maps: many lights, large maps, redrawn every frame | ablate the shadow pass |
+
+**5. Draw-call or vertex limit.**
+
+| Cause | Confirm by |
+|---|---|
+| many small draws of the same mesh and material, not instanced | `--three` census "shared but not instanced"; draw calls ≈ object count |
+| many materials that differ only in a texture or a colour | material count in the census |
+| every pass multiplies the calls: shadows, reflections, depth pre-pass | draw calls per frame against visible objects |
+| huge triangle counts, no level of detail, dense meshes far away | `gl.perFrame.triangles`; census of the largest geometries |
+| objects that can never be culled: one mesh spanning the world, wrong bounds | census "never culled" |
+| copies of one full-detail model standing in view (parked vehicles, a crowd, props): triangles = copies × model, and again for every shadow map that sees them | census per top-level group (triangles, shadow casters); `--ablate` the group; its shadow share alone by taking `castShadow` away for the test |
+
+**6. Compositor limit.** Transparent or filtered DOM layers above the canvas, a canvas that is not opaque, a canvas scaled by CSS. Confirm by hiding the DOM interface: the frame time drops although the game draws the same. `backdrop-filter`, `filter`, `mix-blend-mode` and group opacity on elements over the canvas (or on its ancestors) are the costly kind: the browser can no longer hand the canvas to the system as a layer of its own and composites it itself, every frame. Test each by switching the one property off with a class while the elements stay in place; the cost may be small in milliseconds and still decide whether the frame fits its interval (1b). Replacing such an effect changes the look, so it is an offer, with pictures.
+
+## B Hitches
+
+Most frames are fine and some are long: `p50` is good, `p99` and the stall figures are not. Read `stalls.list[]`: each stall carries the events inside it.
+
+| `causes` shows | Meaning | Next step |
+|---|---|---|
+| programs linked, `duringDraw` | a shader was compiled when its first object appeared | find what appeared (`--stacks`), then the "move work" fixes; `web-threejs.md` lists what rebuilds programs |
+| programs linked in bulk right after a setting, a light or a quality change | the change invalidated every program | keep the set of shader variants stable at run time |
+| blocking query time | the code waited for the GPU: a read-back, an error check, a status query straight after a link | remove it or make it asynchronous |
+| upload bytes | a texture or a buffer was first used: decode, conversion, mip generation, upload | upload ahead of use, or in slices |
+| a long task with a script | plain JavaScript: parsing, building geometry, a synchronous decode, a large allocation | move it to a worker, or slice it |
+| a heap drop | a garbage collection pause | remove per-frame allocation in the hot path |
+| nothing, `scriptMs` short | outside the page: the driver compiling at first draw, video memory pressure, another process, heat | repeat it; check the reference drift; watch memory; cold against warm |
+
+Patterns that point to the cause before any tooling:
+
+- **Only the first time** something appears, or only in the first seconds of a scene: first-use work (shaders, uploads, audio decode, fonts). Reproduce with `--cold`; a warm run will not show it.
+- **At a fixed period**: a timer (autosave, polling, a debug overlay), the garbage collector's rhythm, streaming of level chunks, a search or rebuild that repeats on a timer although nothing changed (seen: a camera-occlusion ray search four times a second in a still view).
+- **Not at all on your machine**: a periodic 11 to 16 ms of main-thread work fits inside a 16.7 ms frame on a fast processor and is a dropped frame on every slower one. If p95 of `scriptMs` stands near the refresh interval while p50 is a third of it, repeat with `--cpu-throttle 2`: the hitch appears.
+- **On camera cuts and fast turns**: a burst of newly visible objects, shadow maps redrawn, levels of detail swapped.
+- **When the quality setting or the window size changes**: render targets and their shaders are rebuilt.
+- **After minutes**: see D.
+
+## C Load and first frames
+
+The game takes long to start, or freezes right after it appears.
+
+Measure the timeline with marks: navigation → first frame drawn → first interactive frame → `smoothAfterMs`. Take cold and warm runs, and a run with `--network` set to a realistic line. Split what is waiting for the network from what is the processor.
+
+| Cause | Confirm by |
+|---|---|
+| downloads: large bundles and assets, no compression, no caching, requests in sequence | the network part of the trace; response headers; transfer sizes |
+| script parse and compile of a large bundle | long tasks at start with the bundle's name |
+| assets decoded on the main thread: images, meshes, audio | long tasks in loaders; main thread busy while a loading bar stands still |
+| every shader compiled in the first frames | `programsLinked` and `frozenMs` in the first phase |
+| every texture uploaded at once | `textureUploadBytes` in the first phase |
+| work the first scene does not need: other levels, unused variants | compare what is loaded with what the first scene draws |
+| a loading screen that stops moving | stalls during the loading phase: the main thread is blocked, the player thinks it hung |
+
+Moving work behind the loading screen removes freezes and lengthens loading. Measure both and report the price.
+
+## D Worse over time
+
+Fine at first, slower after minutes. Record a long scenario with marks and compare the first and the last minute.
+
+| What grows | Meaning |
+|---|---|
+| draw calls, triangles, object counts | objects accumulate in the scene: decals, trails, debris, pooled objects never released |
+| heap (`growthPerMin`), geometry and texture counts | a leak: resources created and not disposed, listeners that keep objects alive |
+| programs linked, slowly and without end | materials created anew instead of reused |
+| DOM nodes, audio nodes | interface or audio objects never removed |
+| nothing: counts and heap are flat, frame time still rises | heat. The processor or GPU is throttling. Confirm by cooling down and repeating; check the power state. On laptops and phones this is the normal case, so test for 10 minutes or more |
+
+## E Uneven pacing
+
+The frame counter looks fine and the motion still feels choppy. The intervals tell: look at the spread, not the mean.
+
+| Observation | Cause | Remedy |
+|---|---|---|
+| intervals alternate between one and two refresh periods | frame time sits just at the budget, so every second frame misses | get under the budget; or offer a steady lower cap (a visible choice, so the user decides) |
+| even intervals, uneven motion | the simulation runs at a fixed step that does not divide the refresh rate (60 Hz logic on a 120 or 144 Hz display), with no interpolation | interpolate the rendered state between simulation steps |
+| a lurch after every stall | the step uses the raw time since the last frame | clamp the step; keep simulation time separate from frame time |
+| speed of motion or smoothing changes with frame rate | per-frame constants where time-based ones belong | make smoothing a function of elapsed time |
+| irregular callbacks | the loop runs from a timer or from two loops instead of one frame callback | one loop on the display's frame callback |
+| rate fine, controls feel late | latency: extra buffering, input read a frame late | read input at the start of the frame; check queued frames |
+
+To measure motion and not only frames, let the game mark an object's position each frame and look at the per-frame displacement: it should be constant at constant speed.
+
+## F Only on weak hardware
+
+Fine on the development machine, bad on an ordinary PC, an old laptop or a phone. First get facts from such a device: a `hooks.js` capture names the renderer and gives frame times and counts.
+
+| Check | Why |
+|---|---|
+| the renderer string | a blocked or missing GPU driver puts the browser on a software renderer: everything is slow and no content fix helps. Tell the user what to update or enable. |
+| pixels: screen size × pixel ratio | integrated graphics are fill-limited first. A 4K laptop panel on integrated graphics is the worst common case. |
+| multisampling, post-processing, shadows | each multiplies fill cost |
+| core count and memory | two to four cores: workers and the main thread compete. 8 GB shared with the GPU: textures push the system into swapping. |
+| storage and network | load time |
+| heat | thin laptops and phones throttle within minutes |
+
+A strong machine hides two things. A frame rate pinned at the refresh rate says nothing about headroom: read the GPU's capacity used at that rate (busy share × clock ÷ top clock, `proof-protocol.md` §5: 60 % used at 60 fps means a GPU half as fast cannot hold 60) and where p95 of `scriptMs` stands against the frame. Both are measurable on the strong machine. The busy counter alone is not headroom: a GPU that has lowered its clock reads busy with most of its capacity unused.
+
+What a strong machine can and cannot tell you: `--cpu-throttle` approximates a slower processor for main-thread limits. Nothing approximates a weak GPU; rendering at a much larger size stresses fill, as a stress and not as an emulation. Counts transfer; milliseconds do not.
+
+Lossless work helps weak machines most where it removes fixed cost: fewer draw calls (processor), no redundant passes, no late shader compiles (their freezes are several times longer there), less memory. When that is not enough, the remaining levers are all visible ones (resolution, antialiasing, shadows, effects). Offer them as a separate lower tier with measured numbers from the weak device, chosen by honest detection and overridable by the player, leaving the full tier untouched.

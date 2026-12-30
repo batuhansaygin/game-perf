@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>stall</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<body>
+<script src="common.js"></script>
+<script>
+const gl = createContext();
+const quad = createProgram(gl);
+const ms = query('ms', 300);
+const every = query('every', 120);
+let frame = 0;
+function busyWait(duration) {
+  const end = performance.now() + duration;
+  while (performance.now() < end);
+}
+function stallingLoop() {
+  drawQuad(gl, quad, -0.5, -0.5, 1, 1);
+  if (++frame % every === 0) {
+    busyWait(ms);
+    window.__gameperf?.mark('stalled');
+  }
+  requestAnimationFrame(stallingLoop);
+}
+requestAnimationFrame(stallingLoop);
+</script>
+</body>
+</html>
