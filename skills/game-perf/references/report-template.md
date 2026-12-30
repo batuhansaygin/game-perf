@@ -9,6 +9,9 @@ Rules that hold for every section:
 - Anything not measured is called a hypothesis.
 - What failed, was reverted or could not be measured is reported as plainly as what worked.
 - No adjective without a number: not "much smoother", but "stalls over 100 ms: 14 → 0".
+- The length follows what is established. A report on one cause is about one page: result, evidence, the change, how it will be checked. Leave out a section that would be empty or a guess.
+- Each proof is written in words, not only as a command. For a gain: the same scenario under the same conditions, the runs repeated in the order off, on, on, off (say how many), judged against the spread of the unchanged build. For the picture: the same scene at the same frozen moment before and after, and the rule that the changed build may differ from the unchanged one by no more than two captures of the unchanged build differ from each other. A reader who has never seen the tools must be able to tell how each claim was, or will be, checked.
+- Commands name the skill's folder as a variable set once, never as a path inside someone's home folder: reports get shared.
 
 ## Fix mode
 
@@ -90,6 +93,31 @@ The same report without "Changes", "After" and "Guard". "Where the time went" is
 ## Guard mode
 
 Only "Conditions", "Scenarios", "Baseline" (counts first), "Guard" and "How to repeat".
+
+## When the cause is not established
+
+The complaint was not reproduced, or the only measurements were taken in another state than the user's (another power source or mode, window, build, machine). Then nothing is known about the cause, and the report must not read as if it were:
+
+```markdown
+# Performance audit: <game>, <date>
+
+## Result
+<The complaint. Why the existing measurements neither reproduce nor explain it: the one difference
+in conditions, named. That no cause is established and nothing in the game should be changed yet.>
+
+## What the existing measurements show
+<their conditions and figures, one table>
+
+## The run that settles it
+<the capture or run in the user's own state, its conditions written beside it, repeated or
+interleaved, and how many times>
+
+## How the result will be read
+<which outcome points where. Suspects from reading the code: a short list, each marked as an
+unmeasured hypothesis.>
+```
+
+No change plan, no order of fixes and no list of quality offers in this report: they come after a cost has been measured in the user's state.
 
 ## The short summary for the conversation
 

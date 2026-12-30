@@ -57,6 +57,8 @@ node scripts/probe.mjs --headed --size 1728x1000 --url http://localhost:5173/ --
 
 If your number disagrees with theirs, close the gap first. The usual differences: headless against a real window, the display's refresh rate, window size and pixel ratio, the power mode (a laptop on battery in its low-power mode is another machine than the same laptop on mains: `references/symptoms.md` A.0), a dev server against a release build, features that are on in one build only, browser and extensions, the scene, the hardware. When the machine is out of reach (a player's weak laptop, a phone), get a capture from it with `hooks.js` on its own (`references/tools.md`, last section).
 
+Measurements that someone hands you get the same check: if they were taken in another state than the complaint (another power mode, window, build or machine), they neither reproduce nor explain it. Then no cause is established. Say so, name the run that settles it and stop there: no change plan and no quality offers before a cost is measured in the user's state (`references/report-template.md`, "When the cause is not established").
+
 End this step with two to five named scenarios that cover the complaint: the steady scene, the moment that hitches, the first visit, the heaviest case. They stay fixed for the whole job, because numbers from different scenarios cannot be compared.
 
 ### 2. Check the measuring conditions
@@ -88,7 +90,7 @@ Decide which problem this is; each has its own decision tree in `references/symp
 - **uneven pacing**: the counter looks fine and it still feels choppy;
 - **only on weak hardware**.
 
-Then find where the time goes. CPU or GPU: read the GPU's own load first (the operating system's counter, `references/proof-protocol.md` section 5). A frame rate under the display's rate with the GPU near 100 % busy is GPU-bound; with the GPU half idle the limit is the main thread or the browser. `frames.scriptMs` does not settle it alone: a short `scriptMs` with long frames points at the GPU, the browser's GPU process or the compositor, but a long `scriptMs` beside a busy GPU is mostly the main thread waiting inside graphics calls. Shrinking the render resolution for a moment, as a test and never as a fix, tells fill cost from everything else. Which part: `--ablate` hides one part of the scene at a time in interleaved slices and gives its cost in milliseconds, draw calls and triangles. Which code: `--cpu-profile`. For hitches read `stalls.list[].causes`: a program linked during a draw call, a blocking GL query, an upload, a long task with its script, a heap drop.
+Then find where the time goes. CPU or GPU: read the GPU's own load first (the operating system's counter, `references/proof-protocol.md` section 5). A frame rate under the display's rate with the GPU near 100 % busy is GPU-bound; with the GPU half idle the limit is the main thread or the browser. `frames.scriptMs` does not settle it alone: a short `scriptMs` with long frames points at the GPU, the browser's GPU process or the compositor, but a long `scriptMs` beside a busy GPU is mostly the main thread waiting inside graphics calls. Shrinking the render resolution for a moment, as a test and never as a fix, tells fill cost from everything else. Which part: `--ablate` hides one part of the scene at a time in interleaved slices and gives its cost in milliseconds, draw calls and triangles. Which code: `--cpu-profile`, read by calling function as well as by self time (`references/symptoms.md` A3). For hitches read `stalls.list[].causes`: a program linked during a draw call, a blocking GL query, an upload, a long task with its script, a heap drop.
 
 The result is a table of costs you measured. A cause without a measurement is a hypothesis; write it down as one.
 
@@ -115,7 +117,7 @@ Run the project's own tests as usual. Physics, game logic and saved data are not
 
 Write a budget from the final baseline (`compare.mjs budget --write`) and wire `compare.mjs budget` into the project's checks. Budget counts, not milliseconds: counts hold on any machine, including CI on a software renderer.
 
-Report with `references/report-template.md`: the verdict in plain words, the conditions, baseline and result, each change with its numbers and its picture proof, what was not done and why, the offers, what still costs the most, and how to run it all again.
+Report with `references/report-template.md`: the verdict in plain words, the conditions, baseline and result, each change with its numbers and its picture proof, what was not done and why, the offers, what still costs the most, and how to run it all again. Keep it as short as what is established allows, and write each proof out in words: how many runs in which order for a gain, and for the picture that the change differs from the unchanged build by no more than two captures of the unchanged build differ from each other.
 
 ## Your machine is not the player's machine
 

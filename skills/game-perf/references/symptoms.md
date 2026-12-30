@@ -46,7 +46,7 @@ Read the GPU load and its clock first (`proof-protocol.md` §5: the operating sy
 
 The resolution test is a test. Lowering resolution is never the fix unless the user asks for it.
 
-**3. Main-thread limit.** Take `--cpu-profile` and read the top functions by self time.
+**3. Main-thread limit.** Take `--cpu-profile` and read it two ways: the top functions by self time, and the same samples charged to the application function that asked for the work (`byCaller`: the nearest function outside the libraries above each sample). In an engine page most self time sits inside the library, and a self-time list charges inlined code to its innermost function. A library function at the top of that list is a place to look, not a finding, until a call count stands beside it. Two presets or two scenes compared by caller show what the heavier one adds: the scene pass, each shadow pass, each screen pass, the interface.
 
 | Cause | Confirm by |
 |---|---|
