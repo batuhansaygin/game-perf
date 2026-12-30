@@ -39,7 +39,8 @@
 - WebGPU timestamp queries, 100 µs quantization — https://developer.chrome.com/blog/new-in-webgpu-121
 - Hidden-page timer throttling — https://developer.chrome.com/blog/timer-throttling-in-chrome-88
 - Occluded window treated as background; anti-throttling flags — https://github.com/GoogleChrome/chrome-launcher/blob/main/docs/chrome-flags-for-tools.md
-- Energy Saver lowers refresh rate — https://developer.chrome.com/blog/memory-and-energy-saver-mode
+- Energy Saver lowers refresh rate, rAF follows it, how to switch it for a test (no figure for the lowered rate is given there) — https://developer.chrome.com/blog/memory-and-energy-saver-mode
+- Long animation frames: 50 ms threshold, script entries from 5 ms, invoker, source position, what is not attributed — https://developer.chrome.com/docs/web-platform/long-animation-frames
 - iOS low-power mode caps rAF at 30 — https://bugs.webkit.org/show_bug.cgi?id=215745
 
 ## Context, software rendering, worker

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Symptoms**: the browser's own energy saver beside the system's power modes; hitches that come at the same place in the game every time (the page's own handling of a server call, which a test build without the backend never runs); how to record the user's own session with long-animation-frame entries.
+- **Proof protocol**: two more mistakes that have fooled people: a test build without the game's backend, and a scenario address that falls back to a default without a word.
+- **Web page**: how to switch Chrome's Energy Saver for a test.
+
 ## 0.1.0 (2026-12-30)
 
 First public version.

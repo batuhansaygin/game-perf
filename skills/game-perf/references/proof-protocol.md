@@ -168,6 +168,8 @@ Native engines follow the same steps with their own screenshot commands, a fixed
 | A measuring browser beside the user's own test | the user's window at 40 frames a second while the run beside it read 60: both figures wrong, and the user judged the game on those minutes | never measure while the user is testing; their window is the instrument, record it |
 | Your own test suite, build or smoke run beside a measurement | a "clean" figure whose quartiles were five times wider than its repeat's | while a measurement runs or waits to start, nothing else of yours runs |
 | Measuring in another power mode than the user's | an evening of figures taken on mains, 50 to 75 frames a second, for a complaint of 20 to 30 that was made on battery with the system's low-power mode on | read the power log for the time of the complaint before the first measurement; record source and mode with every figure; keep two baselines |
+| A test build without the game's backend | a clean lab figure for a game that froze for an eighth of a second at every finish line: the long frame began in the page's own handling of its server call, and the test server had no backend, so that code never ran | measure one session with the backend, or record the user's own (`symptoms.md` B); say in the conditions line when the backend was absent |
+| The scenario's address taken for what the page shows | an evening of "car A" figures taken with car B: the address named a key the page did not know, and it fell back to the default without a word | read back from the page what it really loaded (ids, sizes, counts, quality) and print it beside every figure |
 
 ## 8 The claim line
 

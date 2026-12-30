@@ -136,7 +136,7 @@ Context loss: call `preventDefault()` in `webglcontextlost` or no restore comes;
 |---|---|
 | Hidden tab | rAF paused; timers at most once per second, chained timers once per minute after 5 minutes hidden |
 | Occluded or minimised window | treated as background |
-| Chrome Energy Saver | lower refresh rate |
+| Chrome Energy Saver | lower display refresh rate, which `requestAnimationFrame` follows; on while unplugged if the user chose so. To test: switch it on in the settings with "when unplugged", or enable `chrome://flags/#battery-saver-mode-available` and use "Toggle battery saver mode" on `chrome://discards` |
 | Safari / iOS low-power mode | rAF capped at 30 fps |
 | High refresh display | 120+ callbacks per second: frame-counted motion runs fast, budget halves |
 
