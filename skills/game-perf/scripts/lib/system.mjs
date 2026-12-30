@@ -109,6 +109,15 @@ export async function powerState() {
   return unknown;
 }
 
+/** The warning for a power source or mode that changed, or null. What one reading could not tell is no change. */
+export function powerChange(before, after) {
+  const known = (value) => value !== undefined && value !== null && value !== 'unknown';
+  const differs = (key) => known(before[key]) && known(after[key]) && before[key] !== after[key];
+  if (!differs('source') && !differs('lowPowerMode')) return null;
+  const side = ({ source, lowPowerMode }) => `${source}${lowPowerMode ? ', low-power mode' : ''}`;
+  return `the power source or mode changed during the run (${side(before)} -> ${side(after)}): its frame times mix two machines`;
+}
+
 const RANK = { ok: 0, 'interleaved-only': 1, 'counts-only': 2 };
 
 /** Whether milliseconds measured now can be trusted. */

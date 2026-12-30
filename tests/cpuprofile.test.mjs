@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { profileLines, summarizeProfile } from '../skills/game-perf/scripts/lib/cpuprofile.mjs';
+import { LIBRARY_URL, profileLines, summarizeProfile } from '../skills/game-perf/scripts/lib/cpuprofile.mjs';
 
 const node = (id, functionName, children = [], url = '', lineNumber = -1, columnNumber = -1) => ({
   id, children, callFrame: { functionName, url, lineNumber, columnNumber, scriptId: '1' },
@@ -70,4 +70,84 @@ test('the summary lines name the functions', () => {
   const lines = profileLines({ file: 'main.cpuprofile', ...summarizeProfile(profile(), { frames: 4 }) }).join('\n');
   assert.match(lines, /main\.cpuprofile/);
   assert.match(lines, /recurse {2}app\.js:11:5/);
+});
+
+// draw (app) -> render (library) -> update (library) and onBefore (app, called by the library) -> a
+// library function. One 100 us sample per entry of `samples`.
+const callers = (samples) => ({
+  nodes: [
+    node(1, '(root)', [2, 7, 8, 9, 10]),
+    node(2, 'draw', [3], 'http://x/app.js', 0, 0),
+    node(3, 'render', [4, 5], 'http://x/node_modules/lib/lib.js', 1, 0),
+    node(4, 'update', [], 'http://x/node_modules/lib/lib.js', 2, 0),
+    node(5, 'onBefore', [6], 'http://x/mygame/hud.js', 3, 0),
+    node(6, 'toString', [], 'http://x/node_modules/lib/lib.js', 4, 0),
+    node(7, 'tick', [], 'http://x/assets/three.module.js?v=1', 0, 0),
+    node(8, '(program)'),
+    node(9, '(garbage collector)'),
+    node(10, '(idle)'),
+  ],
+  startTime: 0,
+  samples,
+  timeDeltas: samples.map((_, i) => (i ? 100 : 0)),
+  endTime: samples.length * 100,
+});
+const charged = (result) => result.byCaller.map((f) => [f.function, f.ms, f.libraryMs]);
+
+test('library time is charged to the application function that asked for it', () => {
+  const result = summarizeProfile(callers([2, 3, 4, 4, 10]), { frames: 2 });
+  assert.deepEqual(result.byCaller, [{
+    function: 'draw', url: 'http://x/app.js', line: 1, column: 1, ms: 0.4, pct: 100, msPerFrame: 0.2, libraryMs: 0.3,
+  }]);
+});
+
+test('an application callback called by a library keeps its own time and what it asks for', () => {
+  const result = summarizeProfile(callers([3, 5, 6, 6]));
+  assert.deepEqual(charged(result), [['onBefore', 0.3, 0.2], ['draw', 0.1, 0.1]]);
+});
+
+test('samples with no application function above them, and the sum over all entries', () => {
+  const result = summarizeProfile(callers([7, 7, 7, 8, 8, 9, 2, 10]));
+  assert.deepEqual(charged(result), [
+    ['(no application function above)', 0.3, 0.3], ['(program)', 0.2, 0], ['(garbage collector)', 0.1, 0], ['draw', 0.1, 0],
+  ]);
+  assert.equal(result.byCaller.reduce((sum, f) => sum + f.ms, 0).toFixed(3), (result.totalMs - result.idleMs).toFixed(3));
+  assert.deepEqual(result.topSelf.map((f) => f.function), ['tick', 'draw']);
+});
+
+test('the sampler\'s own entries are no library time', () => {
+  const lines = profileLines({ file: 'main.cpuprofile', ...summarizeProfile(callers([7, 8, 9, 2])) });
+  const block = lines.slice(lines.findIndex((l) => l.includes('by calling application function')) + 1);
+  assert.equal(block.length, 4);
+  assert.deepEqual(block.filter((l) => l.includes('(libraries')).map((l) => l.includes('(no application function above)')), [true]);
+});
+
+test('appPattern makes only the matching URLs application code, with or without the g flag', () => {
+  for (const appPattern of [/mygame/, /mygame/g]) {
+    const result = summarizeProfile(callers([2, 5, 6, 6]), { appPattern });
+    assert.deepEqual(charged(result), [['onBefore', 0.3, 0.2], ['(no application function above)', 0.1, 0.1]]);
+  }
+});
+
+test('the scripts that count as libraries', () => {
+  for (const url of ['http://x/three.js', 'http://x/.vite/deps/a.js', 'http://x/chunk-AB12.mjs', 'http://x/pixi.min.js?v=2',
+    'chrome-extension://id/a.js', 'node:events', 'game-perf-hooks.js']) assert.match(url, LIBRARY_URL);
+  for (const url of ['http://x/app.js', 'http://x/threejs-level.js', 'http://x/chunks/a.js', 'game-perf-init-1.js']) {
+    assert.doesNotMatch(url, LIBRARY_URL);
+  }
+});
+
+test('the summary lines add the callers after the two old tables', () => {
+  const summary = { file: 'main.cpuprofile', ...summarizeProfile(callers([2, 3])) };
+  const lines = profileLines(summary);
+  assert.deepEqual(lines.slice(1), [
+    '  top by total time (with what they call); % of the time the thread was not idle',
+    '          0.2 ms 100.0 %  draw  app.js:1:1',
+    '          0.1 ms  50.0 %  render  lib.js:2:1',
+    '  top by self time',
+    '          0.1 ms  50.0 %  draw  app.js:1:1',
+    '          0.1 ms  50.0 %  render  lib.js:2:1',
+    '  by calling application function (library time is charged to the code that asked for it)',
+    '          0.2 ms 100.0 %  draw  app.js:1:1 (libraries 0.1 ms)',
+  ]);
 });

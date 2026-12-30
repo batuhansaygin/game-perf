@@ -4,8 +4,11 @@
 const TOP_FUNCTIONS = 40;
 const TOP_SCRIPTS = 15;
 const MAX_URL = 300;
-// Entries of the sampler that are no function of the page.
-const SPECIAL = { '(idle)': 'idle', '(program)': 'program', '(garbage collector)': 'gc' };
+const TOP_CALLERS = 20;
+// Scripts that are no application code: dependencies, rendering libraries and bundler chunks, the browser's own, this tool's hooks.
+export const LIBRARY_URL = /node_modules|\/deps\/|(?:^|\/)(?:three|babylon|pixi|phaser|playcanvas|vendor|chunk)(?:[.-][^/?#]*)?\.m?js(?:[?#]|$)|^(?:chrome-extension:|extensions::|node:|game-perf-hooks\.js$)/;
+// Entries of the sampler that are no function of the page. No prototype: a page function may be named "toString".
+const SPECIAL = { __proto__: null, '(idle)': 'idle', '(program)': 'program', '(garbage collector)': 'gc' };
 
 const round = (value, digits) => Number(value.toFixed(digits));
 
@@ -28,8 +31,9 @@ function selfTimes({ samples = [], timeDeltas = [], startTime = 0, endTime = 0 }
 /**
  * `frames` is the number of frames the page drew while the profile ran. Functions are told apart by
  * name, url, line and column: minified code puts many functions of one name on one line.
+ * `appPattern` matches the URLs of application code; without it, all but LIBRARY_URL is.
  */
-export function summarizeProfile(profile, { frames = 0 } = {}) {
+export function summarizeProfile(profile, { frames = 0, appPattern } = {}) {
   const nodes = new Map(profile.nodes.map((node) => [node.id, node]));
   const parents = new Map();
   for (const node of profile.nodes) for (const child of node.children ?? []) parents.set(child, node.id);
@@ -51,10 +55,27 @@ export function summarizeProfile(profile, { frames = 0 } = {}) {
         column: columnNumber >= 0 ? columnNumber + 1 : null,
         self: 0,
         total: 0,
+        asked: 0,
+        library: 0,
       };
       functions.set(key, entry);
     }
     return entry;
+  };
+
+  // search() ignores the lastIndex that a pattern with the g flag would carry from call to call.
+  const isApp = ({ url = '' }) => url !== '' && (appPattern ? url.search(appPattern) >= 0 : !LIBRARY_URL.test(url));
+  // Charges a sample to the nearest application function at or above it.
+  const charge = (id, us) => {
+    let current = id;
+    while (current !== undefined && !isApp(nodes.get(current).callFrame)) current = parents.get(current);
+    const { functionName } = nodes.get(id).callFrame;
+    // The sampler's own entries ((program), (garbage collector)) are no library time.
+    const own = current === undefined && SPECIAL[functionName];
+    const entry = entryFor(current !== undefined ? nodes.get(current).callFrame
+      : { functionName: own ? functionName : '(no application function above)' });
+    entry.asked += us;
+    if (current !== id && !own) entry.library += us;
   };
 
   for (const [id, us] of selfTimes(profile)) {
@@ -62,10 +83,10 @@ export function summarizeProfile(profile, { frames = 0 } = {}) {
     if (!node) continue;
     total += us;
     const kind = SPECIAL[node.callFrame.functionName];
-    if (kind) {
-      special[kind] += us;
-      continue;
-    }
+    if (kind) special[kind] += us;
+    if (kind === 'idle') continue;
+    charge(id, us);
+    if (kind) continue;
     // Inclusive time: once per function per sample, however often the function is on the stack.
     const seen = new Set();
     for (let current = id; current !== undefined; current = parents.get(current)) {
@@ -108,6 +129,18 @@ export function summarizeProfile(profile, { frames = 0 } = {}) {
     frames,
     topSelf: top('self', 'selfMs'),
     topTotal: top('total', 'totalMs'),
+    byCaller: [...functions.values()]
+      .filter((entry) => entry.asked > 0)
+      .sort((a, b) => b.asked - a.asked)
+      .slice(0, TOP_CALLERS)
+      .map((entry) => ({
+        function: entry.function,
+        url: entry.url,
+        line: entry.line,
+        column: entry.column,
+        ...figures(entry.asked, 'ms'),
+        libraryMs: round(entry.library / 1000, 3),
+      })),
     byScript: [...scripts]
       .sort((a, b) => b[1] - a[1])
       .slice(0, TOP_SCRIPTS)
@@ -128,5 +161,8 @@ export function profileLines(profile, count = 12) {
     ...profile.topTotal.slice(0, count).map((entry) => line(entry, entry.totalMs)),
     '  top by self time',
     ...profile.topSelf.slice(0, count).map((entry) => line(entry, entry.selfMs)),
+    '  by calling application function (library time is charged to the code that asked for it)',
+    ...profile.byCaller.slice(0, count).map((entry) => line(entry, entry.ms)
+      + (entry.libraryMs > 0 ? ` (libraries ${entry.libraryMs.toFixed(1)} ms)` : '')),
   ];
 }

@@ -12,7 +12,7 @@ import { hideHome, relativePath } from './lib/paths.mjs';
 import { queryGpu, referenceDrift, runReference } from './lib/reference.mjs';
 import { buildPhase, DRAWING_SHARE, runEvents, topSites } from './lib/report.mjs';
 import { loadScenario } from './lib/scenario.mjs';
-import { competingProcesses, cpuBusy, loadPerCore, lowerTiming, powerState, verdict } from './lib/system.mjs';
+import { competingProcesses, cpuBusy, loadPerCore, lowerTiming, powerChange, powerState, verdict } from './lib/system.mjs';
 import { firstPage, openSession } from './lib/tabs.mjs';
 import { censusExpression } from './lib/three.mjs';
 import { startTrace, stopTrace } from './lib/trace.mjs';
@@ -83,6 +83,7 @@ Collected
   --cpu-profile           sampling profile of the page's main thread per recorded phase: top functions
                           in the output, <phase>.cpuprofile next to --out (or in --out-dir)
   --profile-interval <us> sampling interval of --cpu-profile, default 200
+  --cpu-app <regex>       the URLs that are application code in --cpu-profile's table by calling function
   --stacks                call sites of GL work (uploads, mipmaps, links, blocking calls, contexts)
   --three                 three.js census: scenes, meshes, materials, lights, geometries, textures
   --trace <file>          full Chrome trace of the steps, for chrome://tracing or Perfetto
@@ -124,7 +125,7 @@ const OPTIONS = {
   duration: { type: 'string' }, name: { type: 'string' }, gl: { type: 'string' }, raw: { type: 'boolean' },
   shot: { type: 'string' }, 'shot-canvas': { type: 'boolean' },
   init: { type: 'string', multiple: true }, 'init-file': { type: 'string', multiple: true }, mock: { type: 'string', multiple: true },
-  'cpu-profile': { type: 'boolean' }, 'profile-interval': { type: 'string' }, stacks: { type: 'boolean' }, freeze: { type: 'string' }, settle: { type: 'string' },
+  'cpu-profile': { type: 'boolean' }, 'profile-interval': { type: 'string' }, 'cpu-app': { type: 'string' }, stacks: { type: 'boolean' }, freeze: { type: 'string' }, settle: { type: 'string' },
   out: { type: 'string' }, 'out-dir': { type: 'string' }, 'no-reference': { type: 'boolean' },
   'allow-software': { type: 'boolean' }, help: { type: 'boolean' },
   'ab-off': { type: 'string' }, 'ab-on': { type: 'string' }, ablate: { type: 'string', multiple: true },
@@ -237,6 +238,14 @@ function parseCli(argv) {
   if (options.cold && values['no-reload']) fail('--cold salts shaders as the page makes them: it cannot be used with --no-reload');
   if (!options.cpuProfile && values['profile-interval'] !== undefined) fail('--profile-interval goes with --cpu-profile');
   if (!Number.isInteger(options.profileInterval)) fail('--profile-interval is a whole number of microseconds');
+  if (values['cpu-app'] !== undefined) {
+    if (!options.cpuProfile) fail('--cpu-app goes with --cpu-profile');
+    try {
+      options.cpuApp = new RegExp(values['cpu-app']);
+    } catch (error) {
+      fail(`--cpu-app is not a regular expression: ${error.message}`);
+    }
+  }
   if (options.stacks && values.gl === 'off') fail('--stacks needs the WebGL hooks: it cannot be used with --gl off');
   if (!GPUS.includes(options.gpu)) fail(`--gpu is one of ${GPUS.join(', ')}`);
   if (!['light', 'full', 'off'].includes(options.gl)) fail('--gl is light, full or off');
@@ -599,7 +608,7 @@ async function stopProfile(run, phaseName, frames) {
     run.profileFiles.add(file);
     await mkdir(dir, { recursive: true });
     await writeFile(file, JSON.stringify(profile));
-    return { file, samplingIntervalUs: options.profileInterval, ...summarizeProfile(profile, { frames }) };
+    return { file, samplingIntervalUs: options.profileInterval, ...summarizeProfile(profile, { frames, appPattern: options.cpuApp }) };
   } catch (error) {
     run.warnings.push(`phase "${phaseName}": no CPU profile: ${error.message}`);
     return null;
@@ -1007,8 +1016,12 @@ async function main() {
   }
 
   const busyAfter = await cpuBusy(500);
+  const powerAfter = await powerState();
   env.load = { before: loadBefore, after: { busy: busyAfter, loadPerCore: loadPerCore() } };
   env.power = power;
+  env.powerAfter = powerAfter;
+  const changed = powerChange(power, powerAfter);
+  if (changed) warnings.push(changed);
   env.competing = competing;
   const emulation = Object.fromEntries(Object.entries({
     cpuThrottle: options.cpuThrottle, mobile: options.mobile, network: options.network,
