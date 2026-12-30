@@ -1,0 +1,28 @@
+{
+  "tool": "probe",
+  "validity": { "timing": "ok", "warnings": [] },
+  "env": {
+    "browser": "Chrome/141.0.7390.55", "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "software": false, "headed": true, "size": { "width": 1920, "height": 960 }, "dpr": 1, "url": "http://localhost:4173/",
+    "reference": { "beforeMs": { "fillMs": 1.31, "drawMs": 2.08 }, "afterMs": { "fillMs": 1.29, "drawMs": 2.11 } },
+    "power": { "source": "ac", "lowPowerMode": false, "thermalLimited": false, "cpuSpeedLimit": 100 }
+  },
+  "phases": [
+    {
+      "name": "lobby-40", "durationMs": 10004.6,
+      "frames": {
+        "count": 697, "fps": 69.67, "mean": 14.35, "p50": 13.9, "p90": 14.2, "p95": 20.8, "p99": 20.9, "max": 21.3, "low1pct": 47.8, "low01pct": 46.9,
+        "scriptMs": { "p50": 9.6, "p95": 10.8, "max": 12.1 }, "idle": { "count": 0, "totalMs": 0 }, "idleShare": 0, "drawing": { "count": 697, "share": 1, "fps": 69.67 }
+      },
+      "stalls": { "over50": { "count": 0, "totalMs": 0 }, "over100": { "count": 0, "totalMs": 0 }, "over250": { "count": 0, "totalMs": 0 }, "longestMs": 0, "frozenMs": 0, "smoothAfterMs": 0, "list": [] },
+      "gl": {
+        "perFrame": { "over": "all", "drawCalls": { "p50": 41, "max": 41 }, "triangles": { "p50": 23042, "max": 23042 }, "instances": { "p50": 0, "max": 0 } },
+        "totals": { "programsLinked": 0, "linkedDuringDraw": 0, "blockingQueryMs": 0, "textureUploadBytes": 0, "bufferUploadBytes": 0 }
+      },
+      "heap": { "start": 50331648, "end": 50855936, "peak": 53477376, "growthPerMin": 0 }
+    }
+  ],
+  "events": { "programs": [], "marks": [] },
+  "shots": [],
+  "errors": []
+}

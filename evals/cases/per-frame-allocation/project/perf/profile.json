@@ -1,0 +1,31 @@
+{
+  "tool": "probe",
+  "validity": { "timing": "counts-only", "warnings": ["--cpu-profile slows the page: use this run to find where the time goes, not as a timing baseline"] },
+  "env": { "browser": "Chrome/141.0.7390.55", "software": false, "headed": true, "size": { "width": 1440, "height": 900 }, "dpr": 1.5, "url": "http://localhost:4173/" },
+  "phases": [
+    {
+      "name": "swarm", "durationMs": 10000,
+      "frames": { "count": 560, "fps": 56.0, "mean": 17.86, "p50": 16.8, "p95": 17.4, "p99": 101.3, "max": 114.2, "scriptMs": { "p50": 10.6, "p95": 11.7, "max": 12.3 } },
+      "gl": { "perFrame": { "over": "all", "drawCalls": { "p50": 38, "max": 38 }, "triangles": { "p50": 13744, "max": 13744 } } },
+      "profile": {
+        "file": "swarm.cpuprofile", "samplingIntervalUs": 200, "totalMs": 10000, "idleMs": 4352, "programMs": 336, "gcMs": 720, "frames": 560,
+        "topSelf": [
+          { "function": "update", "url": "http://localhost:4173/assets/index-D41c.js", "line": 112, "column": 5, "selfMs": 1624, "pct": 28.75, "msPerFrame": 2.9 },
+          { "function": "clone", "url": "http://localhost:4173/assets/index-D41c.js", "line": 4021, "column": 5, "selfMs": 784, "pct": 13.88, "msPerFrame": 1.4 },
+          { "function": "Vector3", "url": "http://localhost:4173/assets/index-D41c.js", "line": 3980, "column": 5, "selfMs": 672, "pct": 11.9, "msPerFrame": 1.2 },
+          { "function": "rebuildGrid", "url": "http://localhost:4173/assets/index-D41c.js", "line": 94, "column": 5, "selfMs": 504, "pct": 8.92, "msPerFrame": 0.9 },
+          { "function": "sync", "url": "http://localhost:4173/assets/index-D41c.js", "line": 160, "column": 5, "selfMs": 504, "pct": 8.92, "msPerFrame": 0.9 },
+          { "function": "render", "url": "http://localhost:4173/assets/index-D41c.js", "line": 29100, "column": 5, "selfMs": 504, "pct": 8.92, "msPerFrame": 0.9 }
+        ],
+        "topTotal": [
+          { "function": "frame", "url": "http://localhost:4173/assets/index-D41c.js", "line": 27, "column": 5, "totalMs": 4592, "pct": 81.3, "msPerFrame": 8.2 },
+          { "function": "update", "url": "http://localhost:4173/assets/index-D41c.js", "line": 112, "column": 5, "totalMs": 3584, "pct": 63.46, "msPerFrame": 6.4 }
+        ],
+        "byScript": [ { "url": "http://localhost:4173/assets/index-D41c.js", "selfMs": 4592, "pct": 81.3, "msPerFrame": 8.2 } ]
+      }
+    }
+  ],
+  "events": { "programs": [], "marks": [] },
+  "shots": [],
+  "errors": []
+}

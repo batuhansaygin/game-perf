@@ -1,0 +1,17 @@
+Debugger > Monitors, 60 s into the field scene
+
+Time
+  FPS                        35
+  Process                    24.6 ms
+  Physics Process             0.3 ms
+  Navigation Process          0.0 ms
+Object
+  Object Count            6,412
+  Node Count              2,031
+  Orphan Node Count           0
+Video
+  Total Objects Drawn     2,004
+  Total Primitives Drawn  4,008
+  Total Draw Calls           14
+  Video Mem              48.2 MiB
+  Texture Mem            21.6 MiB

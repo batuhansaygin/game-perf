@@ -1,0 +1,26 @@
+{
+  "tool": "probe",
+  "validity": { "timing": "ok", "warnings": [] },
+  "env": {
+    "browser": "Chrome/141.0.7390.55", "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "software": false, "headed": true, "size": { "width": 1512, "height": 860 }, "dpr": 2, "url": "http://localhost:4173/",
+    "reference": { "beforeMs": { "fillMs": 4.11, "drawMs": 2.79 }, "afterMs": { "fillMs": 4.06, "drawMs": 2.81 } },
+    "power": { "source": "ac", "lowPowerMode": false, "thermalLimited": false, "cpuSpeedLimit": 100 }
+  },
+  "phases": [
+    {
+      "name": "flight", "durationMs": 20000,
+      "frames": { "count": 561, "fps": 28.05, "mean": 35.65, "p50": 33.3, "p90": 50.0, "p95": 50.0, "p99": 50.1, "max": 50.4, "low1pct": 19.9, "low01pct": 19.8, "scriptMs": { "p50": 1.4, "p95": 1.8, "max": 2.6 }, "idle": { "count": 0, "totalMs": 0 }, "idleShare": 0, "drawing": { "count": 561, "share": 1, "fps": 28.05 } },
+      "stalls": { "over50": { "count": 0, "totalMs": 0 }, "over100": { "count": 0, "totalMs": 0 }, "over250": { "count": 0, "totalMs": 0 }, "longestMs": 0, "frozenMs": 0, "smoothAfterMs": 0, "list": [] },
+      "gl": {
+        "perFrame": { "over": "all", "drawCalls": { "p50": 2, "max": 2 }, "triangles": { "p50": 80002, "max": 80002 } },
+        "totals": { "programsLinked": 0, "linkedDuringDraw": 0, "blockingQueryMs": 0, "textureUploadBytes": 0, "bufferUploadBytes": 0 },
+        "contexts": { "webgl": [ { "type": "webgl2", "width": 3024, "height": 1720 } ], "canvas2d": { "count": 0, "pixels": 0, "bySize": [], "created": { "count": 0, "pixels": 0, "bySize": [] } }, "other": [] }
+      },
+      "heap": { "start": 40894464, "end": 41418752, "peak": 42991616, "growthPerMin": 0 }
+    }
+  ],
+  "events": { "programs": [], "marks": [] },
+  "shots": [],
+  "errors": []
+}

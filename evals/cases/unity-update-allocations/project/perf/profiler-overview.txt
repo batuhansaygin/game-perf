@@ -1,0 +1,16 @@
+Profile Analyzer export, Main Thread, frames 1-600, medians per frame unless stated
+
+Frame time:      median 17.9 ms   mean 19.4 ms   max 58.7 ms
+GC.Alloc:        median 71.3 KB per frame in 1 942 allocations
+GC.Collect:      11 calls in 600 frames, 31.8-42.6 ms each
+
+Marker                                        Calls    Total ms   Self ms   GC Alloc
+PlayerLoop                                        1       17.9       0.4     71.3 KB
+  Update.ScriptRunBehaviourUpdate                 1        6.8       0.2     71.3 KB
+    ScoreBoard.Update()                           1        4.9       3.1     71.3 KB
+      GC.Alloc                                 1942        1.2       1.2     71.3 KB
+    Enemy.Update()                              300        1.7       1.7        0 B
+  PostLateUpdate.FinishFrameRendering             1        7.4       0.3        0 B
+    UniversalRenderPipeline                       1        6.6       1.1        0 B
+      SRPBatcher.Flush                           14        1.9       1.9        0 B
+  Gfx.WaitForPresentOnGfxThread                   1        1.6       1.6        0 B

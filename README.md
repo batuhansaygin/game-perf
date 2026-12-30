@@ -63,7 +63,7 @@ Every flag and output field is described in `skills/game-perf/references/tools.m
 
 ## How far it is proven
 
-Version 0.1.0. Read this table before you rely on a page.
+Version 0.1.1. Read this table before you rely on a page.
 
 | Target | State |
 |---|---|
@@ -74,7 +74,7 @@ Version 0.1.0. Read this table before you rely on a page.
 | Electron, WebView2, Android Chrome | Reached through `--attach`. Attaching is tested against desktop Chrome only. |
 | Unity, Unreal, Godot (native), Android and iOS apps | Reference pages written from official documentation, with the sources listed in `docs/sources/`. No probe: the engine's own profiler exports frame times and screenshots for `compare.mjs` and `parity.mjs`. Not field-tested. |
 | iOS Safari | Does not speak the DevTools Protocol. The mobile page describes the other route. |
-| The skill as a whole | No automated eval suite yet. How often an agent with the skill finds a seeded bottleneck, against one without it, has not been measured. |
+| The skill as a whole | An eval suite in `evals/`: 16 trigger cases and 14 outcome cases with one planted cause each. Run once per case so far: the trigger cases all behaved as expected; in the outcome cases an agent with the skill passed 0.91 of the weighted graders, one without it 0.74, and after two corrections to the skill's text the five weakest cases passed in full. A round with three runs per case has not been run, and no case drives a live browser: the suite tests the diagnosis and the plan, not a measured speed-up (`evals/README.md`). |
 
 Timings in CI run on a software renderer, so the tests check counts there, not milliseconds. That is the skill's own rule.
 

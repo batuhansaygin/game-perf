@@ -1,0 +1,21 @@
+{
+  "tool": "probe",
+  "validity": { "timing": "ok", "warnings": [] },
+  "env": {
+    "browser": "Chrome/141.0.7390.55", "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "software": false, "headed": true, "size": { "width": 1440, "height": 900 }, "dpr": 2, "url": "http://localhost:4173/",
+    "reference": { "beforeMs": { "fillMs": 4.09, "drawMs": 2.76 }, "afterMs": { "fillMs": 4.07, "drawMs": 2.78 } },
+    "power": { "source": "ac", "lowPowerMode": false, "thermalLimited": false, "cpuSpeedLimit": 100 }
+  },
+  "phases": [
+    {
+      "name": "arena", "durationMs": 20000,
+      "frames": { "count": 1200, "fps": 60.0, "mean": 16.67, "p50": 16.7, "p95": 16.8, "p99": 16.9, "max": 17.3, "scriptMs": { "p50": 1.9, "p95": 2.3, "max": 3.0 } },
+      "stalls": { "over50": { "count": 0, "totalMs": 0 }, "over100": { "count": 0, "totalMs": 0 }, "over250": { "count": 0, "totalMs": 0 }, "longestMs": 0, "frozenMs": 0, "smoothAfterMs": 0, "list": [] },
+      "gl": { "perFrame": { "over": "all", "drawCalls": { "p50": 66, "max": 66 }, "triangles": { "p50": 704, "max": 704 } }, "totals": { "programsLinked": 0, "blockingQueryMs": 0, "textureUploadBytes": 0 } }
+    }
+  ],
+  "events": { "programs": [], "marks": [] },
+  "shots": [],
+  "errors": []
+}

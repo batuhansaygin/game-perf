@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-31)
+
+- **Evals** (`evals/`): 16 trigger cases and 14 outcome cases for `claude plugin eval`, each outcome case a small project with one planted cause, one tempting distractor and hand-written measurement files; the results of the first rounds are in `evals/README.md`.
 
 - **Symptoms**: the browser's own energy saver beside the system's power modes; hitches that come at the same place in the game every time (the page's own handling of a server call, which a test build without the backend never runs); how to record the user's own session with long-animation-frame entries.
 - **Proof protocol**: two more mistakes that have fooled people: a test build without the game's backend, and a scenario address that falls back to a default without a word.

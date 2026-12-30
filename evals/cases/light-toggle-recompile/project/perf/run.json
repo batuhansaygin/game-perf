@@ -1,0 +1,62 @@
+{
+  "tool": "probe",
+  "validity": { "timing": "ok", "warnings": [] },
+  "env": {
+    "browser": "Chrome/141.0.7390.55", "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "software": false, "headed": true, "size": { "width": 1440, "height": 900 }, "dpr": 1.5, "url": "http://localhost:4173/",
+    "reference": { "beforeMs": { "fillMs": 7.19, "drawMs": 4.36 }, "afterMs": { "fillMs": 7.24, "drawMs": 4.4 } },
+    "power": { "source": "ac", "lowPowerMode": false, "thermalLimited": false, "cpuSpeedLimit": 100 }
+  },
+  "phases": [
+    {
+      "name": "day", "durationMs": 8016,
+      "frames": { "count": 480, "fps": 59.9, "mean": 16.7, "p50": 16.7, "p95": 16.9, "p99": 17.0, "max": 17.2, "scriptMs": { "p50": 3.1, "p95": 3.5, "max": 3.9 } },
+      "stalls": { "over50": { "count": 0, "totalMs": 0 }, "over100": { "count": 0, "totalMs": 0 }, "over250": { "count": 0, "totalMs": 0 }, "longestMs": 0, "frozenMs": 0, "smoothAfterMs": 0, "list": [] },
+      "gl": {
+        "perFrame": { "over": "all", "drawCalls": { "p50": 160, "max": 160 }, "triangles": { "p50": 1920, "max": 1920 } },
+        "totals": { "programsLinked": 0, "linkedDuringDraw": 0, "shadersCompiled": 0, "blockingQueryMs": 0, "textureUploadBytes": 0 }
+      }
+    },
+    {
+      "name": "night", "durationMs": 10009,
+      "frames": { "count": 457, "fps": 45.7, "mean": 21.9, "p50": 16.7, "p95": 17.0, "p99": 17.3, "max": 2291.6, "low1pct": 1.6, "scriptMs": { "p50": 3.4, "p95": 4.0, "max": 2198.4 } },
+      "stalls": {
+        "over50": { "count": 2, "totalMs": 2410.2 }, "over100": { "count": 2, "totalMs": 2410.2 }, "over250": { "count": 1, "totalMs": 2291.6 }, "longestMs": 2291.6, "frozenMs": 2376.8, "smoothAfterMs": 2891.6,
+        "list": [
+          { "atMs": 600.2, "ms": 2291.6, "causes": [
+            { "kind": "programsLinked", "count": 4, "duringDraw": 4 },
+            { "kind": "blockingQueries", "ms": 2148.7 },
+            { "kind": "longAnimationFrame", "ms": 2291.6, "scripts": [ { "url": "http://localhost:4173/assets/index-Tn5a.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 2198.4 } ] } ] },
+          { "atMs": 3208.4, "ms": 118.6, "causes": [
+            { "kind": "uploads", "textureBytes": 134217728, "bufferBytes": 0 },
+            { "kind": "longAnimationFrame", "ms": 118.6, "scripts": [ { "url": "http://localhost:4173/assets/index-Tn5a.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 94.1 } ] } ] }
+        ]
+      },
+      "gl": {
+        "perFrame": { "over": "all", "drawCalls": { "p50": 160, "max": 161 }, "triangles": { "p50": 1920, "max": 1922 } },
+        "totals": { "programsLinked": 4, "linkedDuringDraw": 4, "shadersCompiled": 8, "blockingQueryMs": 2148.7, "textureUploads": 1, "textureUploadBytes": 134217728, "generateMipmaps": 1 }
+      }
+    },
+    {
+      "name": "sky-only", "durationMs": 8019,
+      "frames": { "count": 474, "fps": 59.1, "mean": 16.92, "p50": 16.7, "p95": 16.9, "p99": 17.0, "max": 121.3, "scriptMs": { "p50": 3.1, "p95": 3.5, "max": 96.2 } },
+      "stalls": {
+        "over50": { "count": 1, "totalMs": 121.3 }, "over100": { "count": 1, "totalMs": 121.3 }, "over250": { "count": 0, "totalMs": 0 }, "longestMs": 121.3, "frozenMs": 104.6, "smoothAfterMs": 0,
+        "list": [ { "atMs": 1934.1, "ms": 121.3, "causes": [ { "kind": "uploads", "textureBytes": 134217728, "bufferBytes": 0 }, { "kind": "longAnimationFrame", "ms": 121.3, "scripts": [ { "url": "http://localhost:4173/assets/index-Tn5a.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 96.2 } ] } ] } ]
+      },
+      "gl": {
+        "perFrame": { "over": "all", "drawCalls": { "p50": 160, "max": 161 }, "triangles": { "p50": 1920, "max": 1922 } },
+        "totals": { "programsLinked": 0, "linkedDuringDraw": 0, "shadersCompiled": 0, "blockingQueryMs": 0, "textureUploads": 1, "textureUploadBytes": 134217728, "generateMipmaps": 1 }
+      }
+    }
+  ],
+  "events": {
+    "programs": [
+      { "atMs": 604.1, "phase": "night", "duringDraw": true }, { "atMs": 1131.8, "phase": "night", "duringDraw": true },
+      { "atMs": 1689.5, "phase": "night", "duringDraw": true }, { "atMs": 2262.9, "phase": "night", "duringDraw": true }
+    ],
+    "marks": []
+  },
+  "shots": [],
+  "errors": []
+}

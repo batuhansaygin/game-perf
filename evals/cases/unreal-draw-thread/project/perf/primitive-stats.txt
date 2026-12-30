@@ -1,0 +1,8 @@
+Statistics window > Primitive Stats (level farm, all objects), sorted by count
+
+Object              Type          Count    Sections    Triangles   Inst. Triangles
+SM_FencePost        Static Mesh   19200           1           84         1,612,800
+SM_Grass_Clump      Static Mesh     640           1          212           135,680
+SM_Barn             Static Mesh      14           3        6,420            89,880
+SM_Silo             Static Mesh       9           2        3,104            27,936
+SM_Terrain_Tile     Static Mesh      64           1        8,192           524,288

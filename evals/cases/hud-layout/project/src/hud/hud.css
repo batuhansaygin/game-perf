@@ -1,0 +1,14 @@
+#view, #hud { position: fixed; inset: 0; }
+#hud { pointer-events: none; font: 600 13px/1.4 system-ui, sans-serif; }
+.tag {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(10, 14, 22, 0.72);
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+.tag .hp { color: #8dffa0; }

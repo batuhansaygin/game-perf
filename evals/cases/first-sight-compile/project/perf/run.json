@@ -1,0 +1,42 @@
+{
+  "tool": "probe",
+  "validity": { "timing": "ok", "warnings": [] },
+  "env": {
+    "browser": "Chrome/141.0.7390.55", "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "software": false, "headed": true, "size": { "width": 1280, "height": 720 }, "dpr": 1, "url": "http://localhost:4173/?at=420&n=24",
+    "reference": { "beforeMs": { "fillMs": 7.21, "drawMs": 4.38 }, "afterMs": { "fillMs": 7.17, "drawMs": 4.42 } },
+    "power": { "source": "ac", "lowPowerMode": false, "thermalLimited": false, "cpuSpeedLimit": 100 },
+    "cold": { "sources": 50, "salted": 50 }
+  },
+  "phases": [
+    {
+      "name": "board", "durationMs": 10003.8,
+      "frames": {
+        "count": 583, "fps": 58.28, "mean": 17.16, "p50": 16.7, "p90": 16.8, "p95": 16.8, "p99": 16.9, "max": 284.6, "low1pct": 14.3, "low01pct": 3.5,
+        "scriptMs": { "p50": 0.3, "p95": 0.8, "max": 279.1 }, "idle": { "count": 0, "totalMs": 0 }, "idleShare": 0, "drawing": { "count": 583, "share": 1, "fps": 58.28 }
+      },
+      "stalls": {
+        "over50": { "count": 1, "totalMs": 284.6 }, "over100": { "count": 1, "totalMs": 284.6 }, "over250": { "count": 1, "totalMs": 284.6 }, "longestMs": 284.6, "frozenMs": 267.9, "smoothAfterMs": 5265.2,
+        "list": [
+          { "atMs": 4980.6, "ms": 284.6, "causes": [
+            { "kind": "programsLinked", "count": 24, "duringDraw": 24 },
+            { "kind": "blockingQueries", "ms": 251.3 },
+            { "kind": "longAnimationFrame", "ms": 284.6, "scripts": [ { "url": "http://localhost:4173/assets/index-Hs27.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 279.1 } ] }
+          ] }
+        ]
+      },
+      "gl": {
+        "perFrame": { "over": "all", "drawCalls": { "p50": 1, "max": 25 }, "triangles": { "p50": 2, "max": 50 }, "instances": { "p50": 0, "max": 0 } },
+        "totals": { "msaaSamples": [], "drawCalls": 1879, "triangles": 3758, "programsLinked": 24, "linkedDuringDraw": 24, "shadersCompiled": 48, "blockingQueries": 24, "blockingQueryMs": 251.3, "textureUploads": 0, "textureUploadBytes": 0, "bufferUploadBytes": 0 }
+      },
+      "long": { "tasks": [ { "atMs": 4980.6, "ms": 284 } ], "animationFrames": [ { "atMs": 4980.6, "ms": 284.6, "blockingMs": 233.1, "scripts": [ { "url": "http://localhost:4173/assets/index-Hs27.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 279.1 } ] } ] },
+      "heap": { "start": 3801088, "end": 4718592, "peak": 4980736, "growthPerMin": 5505024 }
+    }
+  ],
+  "events": {
+    "programs": [ { "atMs": 4981.6, "phase": "board", "duringDraw": true }, { "atMs": 4993.0, "phase": "board", "duringDraw": true }, { "atMs": 5004.4, "phase": "board", "duringDraw": true }, { "atMs": 5015.8, "phase": "board", "duringDraw": true }, { "atMs": 5027.2, "phase": "board", "duringDraw": true }, { "atMs": 5038.6, "phase": "board", "duringDraw": true }, { "atMs": 5050.0, "phase": "board", "duringDraw": true }, { "atMs": 5061.4, "phase": "board", "duringDraw": true }, { "atMs": 5072.8, "phase": "board", "duringDraw": true }, { "atMs": 5084.2, "phase": "board", "duringDraw": true }, { "atMs": 5095.6, "phase": "board", "duringDraw": true }, { "atMs": 5107.0, "phase": "board", "duringDraw": true }, { "atMs": 5118.4, "phase": "board", "duringDraw": true }, { "atMs": 5129.8, "phase": "board", "duringDraw": true }, { "atMs": 5141.2, "phase": "board", "duringDraw": true }, { "atMs": 5152.6, "phase": "board", "duringDraw": true }, { "atMs": 5164.0, "phase": "board", "duringDraw": true }, { "atMs": 5175.4, "phase": "board", "duringDraw": true }, { "atMs": 5186.8, "phase": "board", "duringDraw": true }, { "atMs": 5198.2, "phase": "board", "duringDraw": true }, { "atMs": 5209.6, "phase": "board", "duringDraw": true }, { "atMs": 5221.0, "phase": "board", "duringDraw": true }, { "atMs": 5232.4, "phase": "board", "duringDraw": true }, { "atMs": 5243.8, "phase": "board", "duringDraw": true } ],
+    "marks": [ { "atMs": 4981.2, "phase": "board", "name": "combo" } ]
+  },
+  "shots": [],
+  "errors": []
+}

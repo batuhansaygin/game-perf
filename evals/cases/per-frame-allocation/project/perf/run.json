@@ -1,0 +1,47 @@
+{
+  "tool": "probe",
+  "validity": { "timing": "ok", "warnings": [] },
+  "env": {
+    "browser": "Chrome/141.0.7390.55", "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "software": false, "headed": true, "size": { "width": 1440, "height": 900 }, "dpr": 1.5, "url": "http://localhost:4173/",
+    "reference": { "beforeMs": { "fillMs": 7.22, "drawMs": 4.44 }, "afterMs": { "fillMs": 7.19, "drawMs": 4.39 } },
+    "power": { "source": "ac", "lowPowerMode": false, "thermalLimited": false, "cpuSpeedLimit": 100 }
+  },
+  "phases": [
+    {
+      "name": "swarm", "durationMs": 30008.2,
+      "frames": {
+        "count": 1722, "fps": 57.39, "mean": 17.43, "p50": 16.7, "p90": 16.9, "p95": 17.0, "p99": 17.3, "max": 117.6, "low1pct": 11.2, "low01pct": 8.6,
+        "scriptMs": { "p50": 9.3, "p95": 10.1, "max": 10.4 }, "idle": { "count": 0, "totalMs": 0 }, "idleShare": 0, "drawing": { "count": 1722, "share": 1, "fps": 57.39 }
+      },
+      "stalls": {
+        "over50": { "count": 14, "totalMs": 1462.8 }, "over100": { "count": 9, "totalMs": 991.4 }, "over250": { "count": 0, "totalMs": 0 },
+        "longestMs": 117.6, "frozenMs": 1229, "smoothAfterMs": 0,
+        "list": [
+          { "atMs": 1402, "ms": 104.2, "causes": [ { "kind": "longAnimationFrame", "ms": 104.2, "scripts": [ { "url": "http://localhost:4173/assets/index-D41c.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 100.1 } ] }, { "kind": "gcSuspected", "droppedBytes": 48922624 } ] },
+          { "atMs": 3461, "ms": 111.8, "causes": [ { "kind": "longAnimationFrame", "ms": 111.8, "scripts": [ { "url": "http://localhost:4173/assets/index-D41c.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 107.6 } ] }, { "kind": "gcSuspected", "droppedBytes": 49283072 } ] },
+          { "atMs": 5488, "ms": 96.4, "causes": [ { "kind": "longAnimationFrame", "ms": 96.4, "scripts": [ { "url": "http://localhost:4173/assets/index-D41c.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 92.9 } ] }, { "kind": "gcSuspected", "droppedBytes": 47185920 } ] },
+          { "atMs": 7539, "ms": 117.6, "causes": [ { "kind": "longAnimationFrame", "ms": 117.6, "scripts": [ { "url": "http://localhost:4173/assets/index-D41c.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 113.2 } ] }, { "kind": "gcSuspected", "droppedBytes": 49807360 } ] },
+          { "atMs": 9604, "ms": 101.5, "causes": [ { "kind": "longAnimationFrame", "ms": 101.5, "scripts": [ { "url": "http://localhost:4173/assets/index-D41c.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 97.3 } ] }, { "kind": "gcSuspected", "droppedBytes": 48234496 } ] },
+          { "atMs": 11627, "ms": 93.7, "causes": [ { "kind": "longAnimationFrame", "ms": 93.7, "scripts": [ { "url": "http://localhost:4173/assets/index-D41c.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 89.8 } ] }, { "kind": "gcSuspected", "droppedBytes": 47710208 } ] },
+          { "atMs": 13702, "ms": 108.9, "causes": [ { "kind": "longAnimationFrame", "ms": 108.9, "scripts": [ { "url": "http://localhost:4173/assets/index-D41c.js", "function": "frame", "invoker": "FrameRequestCallback", "ms": 104.6 } ] }, { "kind": "gcSuspected", "droppedBytes": 49020928 } ] },
+          { "atMs": 15744, "ms": 99.3, "causes": [ { "kind": "gcSuspected", "droppedBytes": 48365568 } ] },
+          { "atMs": 17790, "ms": 113.1, "causes": [ { "kind": "gcSuspected", "droppedBytes": 49545216 } ] },
+          { "atMs": 19861, "ms": 102.6, "causes": [ { "kind": "gcSuspected", "droppedBytes": 48627712 } ] },
+          { "atMs": 21880, "ms": 98.1, "causes": [ { "kind": "gcSuspected", "droppedBytes": 47972352 } ] },
+          { "atMs": 23958, "ms": 115.4, "causes": [ { "kind": "gcSuspected", "droppedBytes": 49676288 } ] },
+          { "atMs": 26003, "ms": 95.2, "causes": [ { "kind": "gcSuspected", "droppedBytes": 47448064 } ] },
+          { "atMs": 28041, "ms": 105.0, "causes": [ { "kind": "gcSuspected", "droppedBytes": 48758784 } ] }
+        ]
+      },
+      "gl": {
+        "perFrame": { "over": "all", "drawCalls": { "p50": 38, "max": 38 }, "triangles": { "p50": 13744, "max": 13744 }, "instances": { "p50": 900, "max": 900 } },
+        "totals": { "programsLinked": 0, "linkedDuringDraw": 0, "blockingQueryMs": 0, "textureUploadBytes": 0, "bufferUploadBytes": 99187200 }
+      },
+      "heap": { "start": 92274688, "end": 85983232, "peak": 113246208, "growthPerMin": 1048576 }
+    }
+  ],
+  "events": { "programs": [], "marks": [] },
+  "shots": [],
+  "errors": []
+}

@@ -1,0 +1,26 @@
+{
+  "tool": "probe",
+  "validity": { "timing": "ok", "warnings": [] },
+  "env": {
+    "browser": "Chrome/141.0.7390.55", "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "software": false, "headed": true, "size": { "width": 1440, "height": 810 }, "dpr": 2, "url": "http://localhost:4173/",
+    "reference": { "beforeMs": { "fillMs": 14.81, "drawMs": 6.92 }, "afterMs": { "fillMs": 14.66, "drawMs": 6.88 } },
+    "power": { "source": "ac", "lowPowerMode": false, "thermalLimited": false, "cpuSpeedLimit": 100 }
+  },
+  "phases": [
+    {
+      "name": "forest", "durationMs": 10000,
+      "frames": { "count": 219, "fps": 21.91, "mean": 45.64, "p50": 50.0, "p90": 50.1, "p95": 50.1, "p99": 66.7, "max": 66.8, "low1pct": 15.0, "low01pct": 15.0, "scriptMs": { "p50": 2.3, "p95": 2.7, "max": 3.4 }, "idle": { "count": 0, "totalMs": 0 }, "idleShare": 0, "drawing": { "count": 219, "share": 1, "fps": 21.91 } },
+      "stalls": { "over50": { "count": 0, "totalMs": 0 }, "over100": { "count": 0, "totalMs": 0 }, "over250": { "count": 0, "totalMs": 0 }, "longestMs": 0, "frozenMs": 0, "smoothAfterMs": 0, "list": [] },
+      "gl": {
+        "perFrame": { "over": "all", "drawCalls": { "p50": 130, "max": 130 }, "triangles": { "p50": 1862656, "max": 1862656 }, "instances": { "p50": 1200, "max": 1200 } },
+        "totals": { "msaaSamples": [4], "programsLinked": 0, "linkedDuringDraw": 0, "blockingQueryMs": 0, "textureUploadBytes": 0, "bufferUploadBytes": 0 },
+        "contexts": { "webgl": [ { "type": "webgl2", "width": 2880, "height": 1620 } ], "canvas2d": { "count": 0, "pixels": 0, "bySize": [], "created": { "count": 0, "pixels": 0, "bySize": [] } }, "other": [] }
+      },
+      "heap": { "start": 150994944, "end": 151519232, "peak": 152043520, "growthPerMin": 0 }
+    }
+  ],
+  "events": { "programs": [], "marks": [] },
+  "shots": [],
+  "errors": []
+}

@@ -1,0 +1,40 @@
+{
+  "tool": "probe",
+  "validity": { "timing": "counts-only", "warnings": ["--cpu-profile slows the page: use this run to find where the time goes, not as a timing baseline"] },
+  "env": {
+    "browser": "Chrome/141.0.7390.55", "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "software": false, "headed": true, "size": { "width": 1366, "height": 768 }, "dpr": 1, "url": "http://localhost:4173/",
+    "reference": { "beforeMs": { "fillMs": 7.24, "drawMs": 4.4 }, "afterMs": { "fillMs": 7.27, "drawMs": 4.43 } },
+    "power": { "source": "ac", "lowPowerMode": false, "thermalLimited": false, "cpuSpeedLimit": 100 }
+  },
+  "phases": [
+    {
+      "name": "minute-10", "durationMs": 10000,
+      "frames": { "count": 301, "fps": 30.06, "mean": 33.27, "p50": 33.3, "p95": 33.5, "p99": 34.1, "max": 50.1, "scriptMs": { "p50": 25.8, "p95": 28.3, "max": 31.0 } },
+      "gl": {
+        "perFrame": { "over": "all", "drawCalls": { "p50": 80, "max": 80 }, "triangles": { "p50": 61520, "max": 61520 } },
+        "totals": { "programsLinked": 0, "blockingQueryMs": 0, "textureUploads": 33, "textureUploadBytes": 2162688, "bufferUploadBytes": 1216512 }
+      },
+      "heap": { "start": 401604608, "end": 407896064, "peak": 408944640, "growthPerMin": 37748736 },
+      "profile": { "file": "minute-10.cpuprofile", "samplingIntervalUs": 200, "totalMs": 10000, "idleMs": 1700, "programMs": 301, "gcMs": 151, "frames": 301,
+        "topSelf": [ { "function": "updateMatrixWorld", "url": "http://localhost:4173/assets/index-Kp90.js", "line": 8120, "column": 5, "selfMs": 4214, "pct": 50.77, "msPerFrame": 14.0 }, { "function": "onTick", "url": "http://localhost:4173/assets/index-Kp90.js", "line": 214, "column": 5, "selfMs": 1595, "pct": 19.22, "msPerFrame": 5.3 }, { "function": "render", "url": "http://localhost:4173/assets/index-Kp90.js", "line": 29610, "column": 5, "selfMs": 1023, "pct": 12.33, "msPerFrame": 3.4 }, { "function": "dispatchEvent", "url": "", "line": null, "column": null, "selfMs": 692, "pct": 8.34, "msPerFrame": 2.3 } ] }
+    }
+  ],
+  "events": { "programs": [], "marks": [] },
+  "three": {
+    "revision": "171",
+    "renderers": [ { "type": "WebGLRenderer", "drawingBuffer": { "width": 1366, "height": 768 }, "pixelRatio": 1, "programs": 2, "geometries": 1839, "textures": 1837, "lastRender": { "calls": 80, "triangles": 61520 } } ],
+    "scenes": [
+      {
+        "name": "", "objects": 122, "visibleObjects": 122, "meshes": 40, "visibleMeshes": 40, "sprites": 40,
+        "lights": [ { "type": "HemisphereLight", "count": 1, "castShadow": false, "shadowMapSize": null } ],
+        "materials": { "count": 80, "byType": { "MeshStandardMaterial": 40, "SpriteMaterial": 40 }, "transparent": 40, "doubleSideTransparent": 0 },
+        "geometries": { "count": 41, "triangles": 61442 },
+        "textures": { "count": 40, "largest": [ { "name": "(unnamed)", "width": 256, "height": 64, "mipmaps": true } ] },
+        "neverCulled": { "count": 0, "list": [] }, "notInstanced": []
+      }
+    ]
+  },
+  "shots": [],
+  "errors": []
+}

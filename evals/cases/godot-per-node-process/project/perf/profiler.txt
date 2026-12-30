@@ -1,0 +1,12 @@
+Debugger > Profiler, one typical frame, Measure: Frame Time, Time: Self
+
+Category / function                              Time        Calls
+  Process Time                                  24.6 ms
+  Physics Time                                   0.3 ms
+Script Functions                                19.8 ms
+  res://scripts/firefly.gd::_process            19.8 ms       2000
+Servers
+  Audio                                          0.2 ms          1
+  Visual (canvas)                                3.1 ms          1
+
+Visual Profiler, same run: Render CPU 3.3 ms, Render GPU 2.9 ms

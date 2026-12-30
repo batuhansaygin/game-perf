@@ -1,0 +1,14 @@
+stat scenerendering (same view)
+
+Counters                              Average
+  Mesh draw calls                      19,642
+  Lights in scene                           3
+
+Cycle counters                  InclusiveAvg
+  RenderViewFamily                  20.91 ms
+  InitViews                          9.87 ms
+    View Visibility                  6.02 ms
+  BasePass                           3.66 ms
+  Depth drawing                      2.41 ms
+  Translucency drawing               0.12 ms
+  RenderShadowDepths                 2.73 ms

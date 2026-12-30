@@ -1,0 +1,9 @@
+stat unit (looking north over the fields, 2560x1440, packaged Test build)
+
+Frame:  22.41 ms
+Game:    9.08 ms
+Draw:   21.97 ms
+RHIT:   13.64 ms
+GPU:    11.22 ms
+DynRes: OFF
+Mem:  5.84 GB

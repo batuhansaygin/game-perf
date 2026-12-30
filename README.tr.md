@@ -63,7 +63,7 @@ Bütün bayraklar ve çıktı alanları `skills/game-perf/references/tools.md` d
 
 ## Ne kadarı kanıtlandı
 
-Sürüm 0.1.0. Bir sayfaya güvenmeden önce bu tabloyu okuyun.
+Sürüm 0.1.1. Bir sayfaya güvenmeden önce bu tabloyu okuyun.
 
 | Hedef | Durum |
 |---|---|
@@ -74,7 +74,7 @@ Sürüm 0.1.0. Bir sayfaya güvenmeden önce bu tabloyu okuyun.
 | Electron, WebView2, Android Chrome | `--attach` ile ulaşılır. Bağlanma yalnız masaüstü Chrome'da test edildi. |
 | Unity, Unreal, Godot (yerel), Android ve iOS uygulamaları | Başvuru sayfaları resmi belgelerden yazıldı; kaynaklar `docs/sources/` içinde. Araç yok: motorun kendi profilleyicisi `compare.mjs` ve `parity.mjs` için kare süresi ve ekran görüntüsü dışa aktarır. Sahada denenmedi. |
 | iOS Safari | DevTools Protocol konuşmaz. Mobil sayfası diğer yolu anlatır. |
-| Skill'in bütünü | Henüz otomatik bir değerlendirme (eval) seti yok. Skill'i kullanan bir ajanın, bilerek yerleştirilmiş bir darboğazı skill'siz bir ajana göre ne sıklıkla bulduğu ölçülmedi. |
+| Skill'in bütünü | `evals/` klasöründe bir değerlendirme seti var: 16 tetikleme vakası ve her birine tek bir neden yerleştirilmiş 14 sonuç vakası. Şimdiye kadar vaka başına bir kez koşuldu: tetikleme vakalarının hepsi beklendiği gibi davrandı; sonuç vakalarında skill'i kullanan ajan ağırlıklı ölçütlerin 0,91'ini, kullanmayan 0,74'ünü geçti ve skill metnindeki iki düzeltmeden sonra en zayıf beş vaka tam puan aldı. Vaka başına üç koşuluk tur henüz yapılmadı ve hiçbir vaka canlı tarayıcı sürmüyor: set teşhisi ve planı sınar, ölçülmüş bir hızlanmayı değil (`evals/README.md`). |
 
 CI'da süreler yazılım çizicide ölçülür; bu yüzden testler orada milisaniyeyi değil sayıları denetler. Bu, skill'in kendi kuralıdır.
 
