@@ -5,7 +5,6 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { partCost, runRounds, SETTLE_FRAMES, summarize } from './lib/ab.mjs';
-import { session } from './lib/cdp.mjs';
 import { attach, closeAll, launch, retryOnce, UsageError } from './lib/chrome.mjs';
 import { profileLines, summarizeProfile } from './lib/cpuprofile.mjs';
 import { installMocks, loadMocks } from './lib/mock.mjs';
@@ -14,6 +13,7 @@ import { queryGpu, referenceDrift, runReference } from './lib/reference.mjs';
 import { buildPhase, DRAWING_SHARE, runEvents, topSites } from './lib/report.mjs';
 import { loadScenario } from './lib/scenario.mjs';
 import { competingProcesses, cpuBusy, loadPerCore, lowerTiming, powerState, verdict } from './lib/system.mjs';
+import { firstPage, openSession } from './lib/tabs.mjs';
 import { censusExpression } from './lib/three.mjs';
 import { startTrace, stopTrace } from './lib/trace.mjs';
 
@@ -329,14 +329,9 @@ async function openPage(browser, run) {
       fail(`no page${text ? ` matching "${text}"` : ''} at ${options.attach}. Pages: ${browser.pages.map((p) => p.url).join(', ') || 'none'}`);
     }
     targetId = found.id;
-  } else {
-    const { targetInfos } = await browser.cdp.send('Target.getTargets', {}, undefined, { timeoutMs: 10000 });
-    targetId = targetInfos.find((t) => t.type === 'page')?.targetId
-      ?? (await browser.cdp.send('Target.createTarget', { url: 'about:blank' })).targetId;
-  }
-  const page = session(browser.cdp, await browser.cdp.attachToTarget(targetId));
-  page.targetId = targetId;
-  return page;
+  } else targetId = await firstPage(browser.cdp);
+  // A tab the user had open is never swapped for another one.
+  return openSession(browser.cdp, targetId, { replace: run.newTab || !options.attach, warnings: run.warnings });
 }
 
 function collectErrors(page, errors) {
@@ -926,7 +921,6 @@ async function main() {
     cdp = browser.cdp; // a retry connects anew
     run.page = page;
     if (options.attach) browser.restore = () => restoreAttached(browser, run);
-    await page.send('Page.enable');
     await page.send('Runtime.enable');
     await page.send('Log.enable').catch(() => {});
     collectErrors(page, run.errors);

@@ -1,21 +1,11 @@
 // What the browser draws with, and the fixed reference workload that times the machine.
 // Each question is asked in a blank tab of its own, so nothing of the page under test is touched.
 
-import { session } from './cdp.mjs';
+import { withBlankTab } from './tabs.mjs';
 
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|\bwarp\b/i;
 
 export const isSoftwareRenderer = (renderer) => SOFTWARE.test(renderer ?? '');
-
-export async function withBlankTab(cdp, task) {
-  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
-  try {
-    const tab = session(cdp, await cdp.attachToTarget(targetId));
-    return await task(tab);
-  } finally {
-    await cdp.send('Target.closeTarget', { targetId }).catch(() => {});
-  }
-}
 
 // Runs in the page.
 async function describeGraphics() {

@@ -6,7 +6,8 @@ import os from 'node:os';
 import { parseArgs } from 'node:util';
 import { closeAll, launch, UsageError } from './lib/chrome.mjs';
 import { hideHome } from './lib/paths.mjs';
-import { queryGpu, runReference, withBlankTab } from './lib/reference.mjs';
+import { queryGpu, runReference } from './lib/reference.mjs';
+import { withBlankTab } from './lib/tabs.mjs';
 import { competingProcesses, cpuBusy, loadPerCore, powerState, verdict } from './lib/system.mjs';
 
 const HELP = `Usage: node scripts/env.mjs [--headed] [--chrome <path>] [--no-browser] [--out env.json]
