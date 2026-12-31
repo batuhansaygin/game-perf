@@ -4,7 +4,7 @@ description: Measure, diagnose and fix low frame rate, stutter, hitches, freezes
 license: MIT
 compatibility: The bundled scripts need Node.js 22 or newer and a Chromium-based browser (web, Electron and Android Chrome targets). For native engines the scripts read frame times and screenshots exported by the engine's own tools.
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 # game-perf: more frames, same picture
@@ -90,7 +90,7 @@ Decide which problem this is; each has its own decision tree in `references/symp
 - **uneven pacing**: the counter looks fine and it still feels choppy;
 - **only on weak hardware**.
 
-Then find where the time goes. CPU or GPU: read the GPU's own load first (the operating system's counter, `references/proof-protocol.md` section 5). A frame rate under the display's rate with the GPU near 100 % busy is GPU-bound; with the GPU half idle the limit is the main thread or the browser. `frames.scriptMs` does not settle it alone: a short `scriptMs` with long frames points at the GPU, the browser's GPU process or the compositor, but a long `scriptMs` beside a busy GPU is mostly the main thread waiting inside graphics calls. Shrinking the render resolution for a moment, as a test and never as a fix, tells fill cost from everything else. Which part: `--ablate` hides one part of the scene at a time in interleaved slices and gives its cost in milliseconds, draw calls and triangles. Which code: `--cpu-profile`, read by calling function as well as by self time (`references/symptoms.md` A3). For hitches read `stalls.list[].causes`: a program linked during a draw call, a blocking GL query, an upload, a long task with its script, a heap drop.
+Then find where the time goes. CPU or GPU: read the GPU's own load and its clock first (the operating system's counters, `references/proof-protocol.md` section 5). A frame rate under the display's rate with the GPU near 100 % busy at its top clock is GPU-bound; with the GPU half idle the limit is the main thread or the browser. A laptop or phone GPU that has lowered its clock reads busy with most of its capacity unused: busy at a low clock is not a limit, and a low rate there means something in each frame waits for the GPU (`references/symptoms.md` A 1b). `frames.scriptMs` does not settle it alone: a short `scriptMs` with long frames points at the GPU, the browser's GPU process or the compositor, but a long `scriptMs` beside a busy GPU is mostly the main thread waiting inside graphics calls. Shrinking the render resolution for a moment, as a test and never as a fix, tells fill cost from everything else. Which part: `--ablate` hides one part of the scene at a time in interleaved slices and gives its cost in milliseconds, draw calls and triangles. Which code: `--cpu-profile`, read by calling function as well as by self time (`references/symptoms.md` A3). For hitches read `stalls.list[].causes`: a program linked during a draw call, a blocking GL query, an upload, a long task with its script, a heap drop.
 
 The result is a table of costs you measured. A cause without a measurement is a hypothesis; write it down as one.
 

@@ -22,21 +22,23 @@ Then take two baselines, one in the user's mode and one at full power, and say w
 
 **1. Is the rate quantised?** In a real window a frame lasts a whole number of refresh intervals. If the intervals cluster at 33.3 ms on a 60 Hz display, the game may need only 17 to 20 ms: a small gain doubles the frame rate. On a 120 Hz display the steps are 8.3, 16.7, 25 and 33.3 ms. Run once with `--uncapped` to see the true frame time.
 
-**1b. Is the page paced, and not overloaded?** A frame that misses a refresh interval is shown one interval later. The GPU then waits for part of the time, and a GPU that scales its clock answers by slowing down, which makes the next frame late as well. A page can settle at a half or a third of the refresh rate while the GPU reports itself busy at a fraction of its clock. Signs:
+**1b. Is the page paced, and not overloaded?** A GPU that scales its clock (laptops, phones, integrated graphics) is steered by its idle time: the power controller lowers the clock until the GPU is busy nearly all the time. While frames flow through, that is harmless: the page holds its rate with the GPU at a fraction of its clock. It becomes a trap when a frame is **serial**, when something in every frame waits for the GPU: a pixel read-back, an error or status query, a `finish`, an effect that makes the browser composite the canvas itself (6). Then the GPU has nothing to do while the main thread works, the controller reads that as spare capacity and lowers the clock, the GPU's part of the frame grows, and the GPU is still not busy enough. The only resting point is the lowest clock, at a half or a third of the refresh rate. Signs:
 
 - the same view gives two different steady rates in one session, with nothing changed in between;
 - a small change doubles the rate (hiding an overlay, closing a panel);
-- the drained frame time (`proof-protocol.md` §5) is well under the interval the page shows;
-- the GPU draws little power while its busy counter is high.
+- the GPU sits in a low clock state and is still not fully busy (80 to 90 %), and draws little power;
+- the quality settings change the rate little.
 
-Confirm by reading the GPU's clock state at both rates. Lower settings do not cure this state reliably: the page draws less and the GPU slows down further. Find what tips the frame over its interval or keeps it waiting: an effect that makes the browser composite the canvas itself (6), a blocking read-back, work that arrives late in the frame. (Seen: a 3D scene with two translucent panels over it that used `backdrop-filter`. With the filter on, the page sat at 28 frames a second or at 60, by chance; with it off, at 60 in every reading. The GPU's work per frame differed by half a millisecond. Measured in a headless browser on a laptop GPU; treat it as a pattern to test for, not as a law.)
+Confirm by reading the GPU's clock state at both rates (`proof-protocol.md` §5), and by counting what waits: the blocking queries of a steady phase (`gl.totals.blockingQueries` and `blockingQueryMs`; `--stacks` names their callers) must be zero, and each filtered or blended element over the canvas is switched off in turn (6). Lower settings do not cure this state reliably: the page draws less and the GPU slows down further. The cure is to take the wait out of the frame: read back through a pixel buffer and a fence some frames later, drop the per-frame error check, replace the effect over the canvas (that one changes the look, so it is an offer).
+
+(Seen, with the clock logged beside the page: a scene that held 60 frames a second with the GPU at half its clock fell to 25 within one second of getting a single one-pixel read behind each frame; the GPU went to a quarter of its clock and was powered 84 % of the time. It was back at 60 within a second of losing the read. And in a real window: a 3D scene with two translucent panels over it that used `backdrop-filter` sat at 28 frames a second or at 60, by chance, with the filter on, and at 60 in every reading with it off; the GPU's work per frame differed by half a millisecond. One laptop GPU; treat it as a pattern to test for, not as a law.)
 
 **2. Which side is the limit?**
 
 | Observation | Limit | Go to |
 |---|---|---|
 | the system's GPU load is near 100 % **at its top clock** and the frame rate is under the refresh rate | the GPU, whatever `scriptMs` says: the main thread waits inside GL calls, so `scriptMs` ≈ frame time on a GPU-bound page too | 4, then 5 |
-| the GPU load is near 100 % at a low clock | not the GPU's capacity: the page is paced | 1b |
+| the GPU load is high at a low clock | not the GPU's capacity. With the refresh rate held it is the resting state of a GPU that scales its clock; with the rate under the refresh rate the page is paced | 1b |
 | `frames.scriptMs` ≈ frame time **and** the GPU is far from busy | the main thread: game code and draw submission | 3 |
 | `scriptMs` short; frame time falls sharply at half the render resolution | fill: pixels, overdraw, post-processing, antialiasing | 4 |
 | `scriptMs` short; frame time does not follow resolution; draw calls or triangles high | draw-call handling in the GPU process, or vertex load | 5 |
@@ -122,9 +124,12 @@ Measure the timeline with marks: navigation → first frame drawn → first inte
 | every shader compiled in the first frames | `programsLinked` and `frozenMs` in the first phase |
 | every texture uploaded at once | `textureUploadBytes` in the first phase |
 | work the first scene does not need: other levels, unused variants | compare what is loaded with what the first scene draws |
+| start-up work that grew with the content: a lookup, a sort or a scan run once per item over the whole catalogue | long tasks under list fills; the helper's total time in the profile; call count × list length. Profile the start again whenever the content grows |
 | a loading screen that stops moving | stalls during the loading phase: the main thread is blocked, the player thinks it hung |
 
 Moving work behind the loading screen removes freezes and lengthens loading. Measure both and report the price.
+
+Find out what a change of scene reloads. Where a new level, vehicle or mode is a page navigation, the whole start is paid again at each change: count it per session and treat it as a hitch the player meets every few minutes, not as a one-time load.
 
 ## D Worse over time
 

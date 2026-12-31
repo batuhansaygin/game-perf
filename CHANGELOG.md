@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 (2026-12-31)
+
+- **Correction, proof protocol**: a drained series does not run at the GPU's top clock. Earlier versions said that the GPU never idles between drained frames and so keeps its highest clock; with the clock logged beside a series, the GPU was in its lowest state within a second, because the main thread's part of a serial frame is idle time for the GPU. A drained GPU-side time is therefore a low-clock time (several times the work's time at the top clock), the split of a drained frame says how much main-thread work a frame holds and not which side binds the frame rate, and the row of 0.1.2 that taught the opposite ("a callback's duration read as main-thread work", with a GPU side that was "the longer half") is replaced by the mistake it was.
+- **Symptoms**: the paced page, with its mechanism measured: one call a frame that waits for the GPU took a page from 60 to 25 frames a second within a second, with the GPU at a quarter of its clock, and back within a second of removing it. What to count (the blocking queries of a steady phase must be zero), what cures it, and that a busy GPU at a low clock on a page that holds its rate is the resting state.
+- **Method**: "GPU near 100 % busy" means GPU-bound only at the top clock.
+- **Proof protocol**: a third state for changes that sit in front of a hot path (never installed, beside off and on); a profile without hooks also books waiting on the commonest calls while anything else uses the GPU; four more mistakes that have fooled people (the size of an upload taken for its cost, time shares from a profile on a shared GPU, start-up work that grew with the content and not with the code, a scene change filed under loading).
+- **Symptoms**: start-up work that grows with the content; a change of scene that reloads the page pays the start again.
+
 ## 0.1.2 (2026-12-31)
 
 - **Proof protocol**: a drained frame split into the main thread's own work and the graphics side (time the frame function's return as well as the read after it); a sampling profile's hot line is a question, not a cost (inclusive times of outer functions, wrapped native calls, or a count and a timer in the page); what `scriptMs` and a callback's duration cannot say.
