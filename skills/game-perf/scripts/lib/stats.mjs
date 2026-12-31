@@ -4,6 +4,9 @@ const STALL_MS = 50;
 const STALL_OVER_MEDIAN = 3;
 const LONG_STALL_MS = 250;
 const LIST_LENGTH = 20;
+const METER_NOISE = 0.05; // the share of a block's mean that the timer's steps may still move
+const METER_BLOCKS = 5; // fewer blocks than this say nothing about a spread
+const METER_SPREAD_LIMIT = 1.25;
 
 const finite = (values) => Array.from(values ?? []).filter((v) => Number.isFinite(v) && v >= 0);
 const sortedCopy = (values) => Array.from(values).sort((a, b) => a - b);
@@ -226,4 +229,45 @@ export function roundsVerdict(rounds, { minEffectPct = 2, same } = {}) {
   const enough = medianDiffMs !== 0 && Math.abs(medianDiffMs) >= (result.minEffect / 100) * offMedian;
   if (result.p <= SIGNIFICANT && enough) result.verdict = medianDiffMs < 0 ? 'improved' : 'regressed';
   return result;
+}
+
+/**
+ * The runs of the speed meter's loop. A coarse timer reads a 0.2 ms loop as 100, 200 or 300 us whatever it
+ * took. It rounds at random thresholds, so over k loops in a row the error of the mean is about
+ * 0.58 step / sqrt(k): k is chosen to make that 5 % of a loop, and median, p05 and p95 are those of the
+ * means of blocks of k loops (without the longest and shortest of each, so that one interruption is not
+ * read as a slower thread). `max` is the longest single loop. All in microseconds; `spread` = p95 / p05,
+ * null with too few blocks.
+ */
+export function meterStats({ ms, stepMs = null, iterations = null }) {
+  const samples = finite(ms);
+  const average = samples.length ? mean(samples) : 0;
+  const perBlock = stepMs > 0 && average > 0 ? Math.max(1, Math.ceil(((0.58 * stepMs) / (METER_NOISE * average)) ** 2)) : 1;
+  const blocks = [];
+  for (let i = 0; i + perBlock <= samples.length; i += perBlock) {
+    const block = sortedCopy(samples.slice(i, i + perBlock));
+    blocks.push(mean(block.length >= 5 ? block.slice(1, -1) : block));
+  }
+  const sorted = sortedCopy(blocks);
+  const us = (value) => (value === null ? null : value * 1000);
+  const p05 = us(percentile(sorted, 5));
+  const p95 = us(percentile(sorted, 95));
+  return {
+    count: samples.length,
+    p05,
+    p50: us(percentile(sorted, 50)),
+    p95,
+    max: samples.length ? us(samples.reduce((longest, v) => Math.max(longest, v), 0)) : null,
+    spread: blocks.length >= METER_BLOCKS && p05 > 0 ? p95 / p05 : null,
+    loopsPerBlock: perBlock,
+    timerStepUs: stepMs === null ? null : stepMs * 1000,
+    iterations,
+  };
+}
+
+/** What to say when the meter shows that the thread's speed moved, else null. */
+export function meterWarning(meter) {
+  if (!(meter?.spread > METER_SPREAD_LIMIT)) return null;
+  return `main-thread milliseconds of this run are not reliable: the thread's own speed moved by a factor of ${meter.spread.toFixed(2)} `
+    + `(frames.meterUs.spread, limit ${METER_SPREAD_LIMIT}): read counts, or repeat on a calm machine`;
 }

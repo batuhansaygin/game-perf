@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4 (2026-12-31)
+
+- **New tool, `waits.mjs`**: reads a trace of the probe and gives, per frame, the wall time of the page's frame callbacks against the time their thread really ran, the slices that hold the difference, and the processor time the browser's GPU process spent on the page's commands. For the question a CPU profile cannot settle: a callback that got longer without more script.
+- **Probe, `--meter`**: one fixed loop timed every fourth frame shows how steady the speed of the main thread itself was (`frames.meterUs`); a spread above 1.25 marks the phase's main-thread milliseconds as not comparable.
+- **Method**: the scenarios are taken from what the user does, in their order (the page that opens, the first change of scene, a change of quality level, the slow pass through the densest place); a settled, repeated scene alone is the best case, which nobody meets first.
+- **Symptoms**: "every quality level feels the same" as a finding of its own (what a level changes against what the scene's cost is made of); a build that runs in slices sized only against freezing, with the frame rate while it works; a census also finds what should not be drawn at all; a second reading of "the settings change little".
+- **Proof protocol**: the ceiling of a candidate, measured before the exact fix is built; nine more mistakes that have fooled people (the settled best case timed as the game; a callback that grew with the resolution read as waiting for the GPU; quality levels profiled one after another; fewer calls counted as time saved; cold runs that left their work behind; a check that was running when the user sat down; an inclusive time read as a description of the work; a count taken while the scene was still building; two page loads compared while a texture is drawn with a random source).
+
 ## 0.1.3 (2026-12-31)
 
 - **Correction, proof protocol**: a drained series does not run at the GPU's top clock. Earlier versions said that the GPU never idles between drained frames and so keeps its highest clock; with the clock logged beside a series, the GPU was in its lowest state within a second, because the main thread's part of a serial frame is idle time for the GPU. A drained GPU-side time is therefore a low-clock time (several times the work's time at the top clock), the split of a drained frame says how much main-thread work a frame holds and not which side binds the frame rate, and the row of 0.1.2 that taught the opposite ("a callback's duration read as main-thread work", with a GPU side that was "the longer half") is replaced by the mistake it was.

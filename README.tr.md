@@ -21,6 +21,7 @@ Bir yöntem ve dört küçük araçtan oluşur. Asıl değer yöntemdedir: boşa
 | `skills/game-perf/references/` | Ölçüm ve kanıt protokolü, belirtiye göre karar ağaçları, sınıflarıyla düzeltme aileleri (kayıpsız, kayba yakın, kayıplı) ve platform başına bir sayfa |
 | `skills/game-perf/scripts/env.mjs` | Bu makinede şu an alınan süreler güvenilir mi? |
 | `skills/game-perf/scripts/probe.mjs` | Senaryoyu gerçek bir Chromium tarayıcıda DevTools Protocol üzerinden koşar: kare süreleri, duruşlar ve her birinin içinde ne olduğu, WebGL sayaçları, görüntüler, sahnenin tek tek parçalarının maliyeti |
+| `skills/game-perf/scripts/waits.mjs` | Tarayıcı izini okur: ana iş parçacığı kare geri çağrılarının içinde hesap mı yaptı yoksa işlemciden uzak mı kaldı, tarayıcının GPU süreci sayfanın komutlarına ne kadar işlemci süresi harcadı |
 | `skills/game-perf/scripts/compare.mjs` | Her kaynaktan (tarayıcı, motor CSV'si, cihaz dökümü) kare süresi istatistiği, gürültüyü kazanç saymayan A/B kararı, CI için sayı bütçeleri |
 | `skills/game-perf/scripts/parity.mjs` | Görüntülerin değişmediğini, değişmemiş derlemenin gürültüsüne karşı kanıtlar |
 

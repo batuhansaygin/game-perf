@@ -1,10 +1,10 @@
 # Tools reference
 
-Four plain Node.js scripts (Node 22 or newer, no dependencies, nothing to install). Run them from the skill directory: `node scripts/<tool>.mjs ...`. Each prints a short human summary to stderr and JSON to stdout, or to `--out <file>`. `--help` lists every flag.
+Five plain Node.js scripts (Node 22 or newer, no dependencies, nothing to install). Run them from the skill directory: `node scripts/<tool>.mjs ...`. Each prints a short human summary to stderr and JSON to stdout, or to `--out <file>`. `--help` lists every flag.
 
-Exit codes, the same for all four: `0` done, `1` a check failed (a regression, a changed picture, a budget exceeded), `2` usage or environment error (bad flag, no browser found), `3` the measurement is not valid for what was asked (for example timings asked for on a software renderer).
+Exit codes, the same for all five: `0` done, `1` a check failed (a regression, a changed picture, a budget exceeded), `2` usage or environment error (bad flag, no browser found), `3` the measurement is not valid for what was asked (for example timings asked for on a software renderer).
 
-Contents: [env.mjs](#envmjs) · [probe.mjs](#probemjs) · [compare.mjs](#comparemjs) · [parity.mjs](#paritymjs) · [hooks.js on its own](#hooksjs-on-its-own)
+Contents: [env.mjs](#envmjs) · [probe.mjs](#probemjs) · [waits.mjs](#waitsmjs) · [compare.mjs](#comparemjs) · [parity.mjs](#paritymjs) · [hooks.js on its own](#hooksjs-on-its-own)
 
 ## env.mjs
 
@@ -92,7 +92,8 @@ node scripts/probe.mjs --attach <endpoint> [flags]    a browser that is already 
 | `--profile-interval <us>` | Sampling interval of `--cpu-profile`. Default 200 microseconds. |
 | `--cpu-app <regex>` | Which script URLs count as application code in `byCaller`. Default: everything except dependency folders, the common engine and bundler file names, browser extensions and the probe's own hooks. Give it when the game's own code is bundled into a file that looks like a library, or a library sits among the game's sources. |
 | `--stacks` | Records where GL work comes from: the JavaScript stack of texture uploads and allocations, texture copies, buffer uploads of 64 KB or more, `generateMipmap`, `linkProgram`, blocking queries and context creation, in `phases[].stacks`; program links in `events.programs[]` carry their stack too. WebGL only: WebGPU work is not recorded. |
-| `--trace <file>` | Full Chrome trace of the steps (not of the comparisons that follow them), for `chrome://tracing`, Perfetto or the performance panel. Large, and tracing slows the page. |
+| `--trace <file>` | Full Chrome trace of the steps (not of the comparisons that follow them), for `waits.mjs`, `chrome://tracing`, Perfetto or the performance panel. Large, and tracing slows the page: a few seconds of the steady scene are enough. |
+| `--meter` | Times one fixed loop of plain arithmetic every fourth frame, in a frame callback of its own (about 0.07 ms a frame, never inside the page's `scriptMs`). `frames.meterUs` says how long the loop took over the phase and `spread` (p95 ÷ p05) how far the speed of the main thread itself moved: other work on the machine, a core of another kind, a clock that came down. Above 1.25 the phase carries a warning, and its main-thread milliseconds are not to be compared with another phase or run, whatever the frame rate says; counts stay good. The limit is a starting value, not yet measured across machines. A spread needs about 10 s of frames. |
 | `--raw` | Keep every frame interval in the output (needed by `compare.mjs ab`). |
 
 `--cpu-profile`, `--stacks`, `--gl full` and `--trace` cost time on the page, and `--virtual-clock` replaces its clock. A run with any of them is for counts and attribution, never a timing baseline: `validity.timing` becomes `counts-only`, `validity.warnings` says why, and `compare.mjs ab` gives no timing verdict for it.
@@ -165,6 +166,10 @@ env        browser, flags, renderer, size (the inner size the page got), sizeAsk
 phases[]   name, durationMs
   frames   count, fps, mean, p50, p90, p95, p99, max, low1pct, low01pct, intervals[] with --raw,
            scriptMs { p50, p95, max }              time inside the page's own frame callbacks
+           meterUs { count, p05, p50, p95, max, spread, loopsPerBlock, timerStepUs, iterations }   with --meter:
+                                                   the fixed loop in microseconds; p05 to p95 over means of
+                                                   blocks of loops (the page's clock moves in coarse steps),
+                                                   max the longest single loop, spread null with too few blocks
            idle { count, totalMs }                 gaps in which the app asked for no frame
            idleShare                               idle time / phase time
            drawing { count, share, fps }           callbacks in which something was drawn or cleared
@@ -217,6 +222,40 @@ All frame figures are in milliseconds; `fps` is 1000 / mean. `low1pct` is the fr
 A **stall** is a frame that lasted longer than both 50 ms and three times the phase median. `frozenMs` is the time the picture stood still beyond normal frames, summed over the stalls. `smoothAfterMs` is when the last stall over 250 ms ended. Each stall lists what happened inside it: programs linked (and whether a draw call triggered the link), time spent in blocking GL queries, bytes uploaded, long tasks with their script, a sudden heap drop (garbage collection suspected).
 
 If the reference workload differs by more than 10 % between `beforeMs` and `afterMs`, something else used the GPU during the run; `validity.warnings` says so and the timings should be repeated.
+
+## waits.mjs
+
+Reads a Chrome trace (`probe.mjs --trace`) and answers two questions that a CPU profile cannot: inside its frame callbacks, did the page's main thread run or was it off the processor; and how much processor time did the browser's GPU process spend carrying out the page's commands.
+
+```
+node scripts/waits.mjs <trace.json> [--top 12] [--out <file>]
+```
+
+Every slice of a trace has a wall time and the time its thread really ran on a processor; the difference is time off the processor. The tool groups the animation-frame callbacks into frames (at the browser's own frame marks; in a trace without them, callbacks less than 2 ms apart count as one frame) and gives, per frame:
+
+```
+frames     count, callbacks, splitBy, fps (traced), withThreadTime,
+           wallMs / threadMs / offCpuMs { median, mean, p95 }   the frame callbacks of one frame
+           offCpuShare                                         of the callbacks' wall time
+inside     byOffCpu[], byWall[]      slices of the main thread inside the callbacks
+outside    byOffCpu[]                slices of the main thread outside them
+           rows: name, category, wallMs, threadMs, offCpuMs, callsPerFrame, longestMs
+gpu        task { wallMs, threadMs }             scheduler tasks of the GPU process's main thread, a frame
+           commands { WebGL | WebGL2 | WebGPU }  the part of them that executes the page's commands
+           threads { CrGpuMain, VizCompositorThread } each byThread[], byOffCpu[]
+verdict[]  sentences
+```
+
+A slice holds the slices nested in it, so the rows of a table do not add up. The figures are averages over the whole trace: record the steady scene only, a few seconds of it.
+
+How to read it:
+
+- **Off the processor for less than a tenth of the callbacks' wall time**: the main thread computes. The frame's cost is script; profile it.
+- **More, and a few named slices hold it** (a pixel read, a finish, a synchronous query, a context call): the thread waits there. That call is the finding (`symptoms.md`, step 1b: a page that is paced, not overloaded).
+- **More, and spread over every slice in proportion**: the machine pushed the thread aside. Nothing in the page waits. Run the same scene with `probe.mjs --meter` and repeat on a calm machine before anything is concluded.
+- **The GPU process's main-thread time** is processor time spent decoding and issuing the page's commands. It grows with the number of commands (draws, uniform calls, binds, uploads), not with the number of pixels, and it is not the time the graphics chip needs to draw them. A page whose callbacks are short and whose frames still come late, with this figure near the display's period, is limited by the number of commands: fewer draws and fewer state changes help, a lower resolution does not.
+
+Tracing slows the page: read shares and names here, never the frame rate. Exit code 3 when the trace cannot answer (no frame callbacks, no GPU process); the message names the missing piece. A trace of more than about 500 MB does not fit in memory.
 
 ## compare.mjs
 

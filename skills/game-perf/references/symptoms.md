@@ -27,7 +27,7 @@ Then take two baselines, one in the user's mode and one at full power, and say w
 - the same view gives two different steady rates in one session, with nothing changed in between;
 - a small change doubles the rate (hiding an overlay, closing a panel);
 - the GPU sits in a low clock state and is still not fully busy (80 to 90 %), and draws little power;
-- the quality settings change the rate little.
+- the quality settings change the rate little. (This sign has a second reading: a main-thread limit that no setting touches, as where most of a frame's work is the same at every level. The clock and 2 tell the two apart.)
 
 Confirm by reading the GPU's clock state at both rates (`proof-protocol.md` §5), and by counting what waits: the blocking queries of a steady phase (`gl.totals.blockingQueries` and `blockingQueryMs`; `--stacks` names their callers) must be zero, and each filtered or blended element over the canvas is switched off in turn (6). Lower settings do not cure this state reliably: the page draws less and the GPU slows down further. The cure is to take the wait out of the frame: read back through a pixel buffer and a fence some frames later, drop the per-frame error check, replace the effect over the canvas (that one changes the look, so it is an offer).
 
@@ -81,7 +81,11 @@ The resolution test is a test. Lowering resolution is never the fix unless the u
 | objects that can never be culled: one mesh spanning the world, wrong bounds | census "never culled" |
 | copies of one full-detail model standing in view (parked vehicles, a crowd, props): triangles = copies × model, and again for every shadow map that sees them | census per top-level group (triangles, shadow casters); `--ablate` the group; its shadow share alone by taking `castShadow` away for the test |
 
+A census also finds what should not be drawn at all: ask of every group in it whether the game's own state says it is on. (Seen: the glow overlays of parked vehicles' lamps, lit by day and by night because a "parked" flag was never set; found by listing whose the transparent double-sided objects of a frame were. That is a fault in the scene, and fixing it changes the picture: report it as such, apart from the lossless work.)
+
 **6. Compositor limit.** Transparent or filtered DOM layers above the canvas, a canvas that is not opaque, a canvas scaled by CSS. Confirm by hiding the DOM interface: the frame time drops although the game draws the same. `backdrop-filter`, `filter`, `mix-blend-mode` and group opacity on elements over the canvas (or on its ancestors) are the costly kind: the browser can no longer hand the canvas to the system as a layer of its own and composites it itself, every frame. Test each by switching the one property off with a class while the elements stay in place; the cost may be small in milliseconds and still decide whether the frame fits its interval (1b). Replacing such an effect changes the look, so it is an offer, with pictures.
+
+**"Every quality level feels the same."** Take it literally: what the user feels is then not paid per pixel. The usual members: first-use builds (B, C), a build still running in slices (C), a scene whose cost is draw calls and state changes (above), and a freeze at the switch itself (B, the row on sample counts), which makes trying the levels the worst minute of the session. Read in the code what a level changes (as a rule the pixel count, the shadow maps, the effects) and set it against what the slow scene's cost is made of (objects, draw calls, triangles): a level that scales pixels cannot lower a frame that is paid per object, and a scene that needs fewer objects at the low levels needs a level that removes them, which changes the picture and is the user's choice. Check scene by scene before concluding anything about the levels (seen: on the open scene the lowest level held the display's rate and the highest two thirds of it, as designed, while the menu scene and the slow drive out of it ran at a third of the rate at every level).
 
 ## B Hitches
 
@@ -126,6 +130,7 @@ Measure the timeline with marks: navigation → first frame drawn → first inte
 | work the first scene does not need: other levels, unused variants | compare what is loaded with what the first scene draws |
 | start-up work that grew with the content: a lookup, a sort or a scan run once per item over the whole catalogue | long tasks under list fills; the helper's total time in the profile; call count × list length. Profile the start again whenever the content grows |
 | a loading screen that stops moving | stalls during the loading phase: the main thread is blocked, the player thinks it hung |
+| a build that runs in slices sized only against freezing | the frame rate while it works: 1000 ÷ (the frame's own work + the slice). Seen: 35 ms slices on a 12 ms frame, 20 frames a second for the half minute the objects took to arrive. A slice sized from the display's period minus the frame's measured work keeps the rate and lengthens the build (things appear later: an offer); a cheaper build shortens both |
 
 Moving work behind the loading screen removes freezes and lengthens loading. Measure both and report the price.
 

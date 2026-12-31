@@ -15,6 +15,7 @@ import { loadScenario } from './lib/scenario.mjs';
 import { competingProcesses, cpuBusy, loadPerCore, lowerTiming, powerChange, powerState, verdict } from './lib/system.mjs';
 import { firstPage, openSession } from './lib/tabs.mjs';
 import { censusExpression } from './lib/three.mjs';
+import { meterWarning } from './lib/stats.mjs';
 import { startTrace, stopTrace } from './lib/trace.mjs';
 
 const HELP = `Usage:
@@ -86,7 +87,10 @@ Collected
   --cpu-app <regex>       the URLs that are application code in --cpu-profile's table by calling function
   --stacks                call sites of GL work (uploads, mipmaps, links, blocking calls, contexts)
   --three                 three.js census: scenes, meshes, materials, lights, geometries, textures
-  --trace <file>          full Chrome trace of the steps, for chrome://tracing or Perfetto
+  --trace <file>          full Chrome trace of the steps, for chrome://tracing, Perfetto or waits.mjs
+  --meter                 time a fixed loop every 4th frame: how steady the main thread's own speed was
+                          (frames.meterUs; the loop adds about 0.07 ms of main-thread work a frame;
+                          a spread needs some 10 s of frames)
 
   --cpu-profile and --stacks slow the page: use those runs to find a cause, not for frame times.
 
@@ -132,6 +136,7 @@ const OPTIONS = {
   rounds: { type: 'string' }, 'slice-frames': { type: 'string' }, cold: { type: 'boolean' }, 'salt-seed': { type: 'string' },
   'virtual-clock': { type: 'string' }, three: { type: 'boolean' }, trace: { type: 'string' },
   'end-wait': { type: 'string' }, 'attach-may-reload': { type: 'boolean' }, 'refresh-hz': { type: 'string' },
+  meter: { type: 'boolean' },
 };
 // These set up a browser that this tool starts.
 const LAUNCH_ONLY = ['headed', 'size', 'dpr', 'fullscreen', 'gpu', 'uncapped', 'chrome', 'flag', 'profile', 'keep-automation-flag'];
@@ -218,6 +223,7 @@ function parseCli(argv) {
     endWaitS: number(values, 'end-wait', 10),
     mayReload: Boolean(values['attach-may-reload']),
     refreshHz: number(values, 'refresh-hz', undefined, { min: 1 }),
+    meter: Boolean(values.meter),
   };
   if (options.attach) {
     const launch = LAUNCH_ONLY.find((name) => values[name] !== undefined);
@@ -425,6 +431,7 @@ async function hookSource(options) {
     salt: options.cold ? options.saltSeed ?? 1 + Math.floor(Math.random() * MAX_SALT) : null,
     virtualClockFps: options.virtualClock ?? null,
     three: options.three,
+    meter: options.meter,
   };
   // The name lets call sites and CPU profiles tell the hooks from the page.
   return `window.__gameperfConfig = ${JSON.stringify(config)};\n${hooks}\n//# sourceURL=game-perf-hooks.js`;
@@ -439,7 +446,7 @@ async function installAndLoad(run) {
   ];
   if (!options.reload) {
     if (await page.evaluate('!!window.__gameperf')) {
-      warnings.push('--no-reload: this page already had the hooks: the --gl and --stacks settings they were installed with stay');
+      warnings.push('--no-reload: this page already had the hooks: the --gl, --stacks and --meter settings they were installed with stay');
     }
     for (const source of sources) await page.evaluate(source);
     return;
@@ -467,6 +474,7 @@ async function restoreAttached(browser, run) {
   const soon = { timeoutMs: 5000 };
   if (run.restoreSwitch) await quietly(page.evaluate(run.restoreSwitch, soon));
   await quietly(page.evaluate('window.__gameperf?.resume()', soon));
+  await quietly(page.evaluate('window.__gameperf?.stopMeter?.()', soon));
   for (const identifier of run.scripts.splice(0)) {
     await quietly(page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }, soon));
   }
@@ -635,6 +643,8 @@ function phaseWarnings({ name, frames }) {
     said.push(`a requested frame had not come ${(openAtEnd.ms / 1000).toFixed(1)} s after the last one when the phase was closed: `
       + 'counted as a stall of at least that length (frames.openAtEnd)');
   }
+  const unsteady = meterWarning(frames.meterUs);
+  if (unsteady) said.push(unsteady);
   return said.map((text) => `phase "${name}": ${text}`);
 }
 
@@ -664,6 +674,7 @@ async function record(run, step, waitTimeoutS, drive) {
   const phase = buildPhase(capture, { raw: options.raw, name: step.name, openAtEnd: capture.openAtEnd });
   run.phases.push({ ...phase, ...(profile ? { profile } : {}) });
   run.warnings.push(...capture.warnings, ...phaseWarnings(phase));
+  if (options.meter && !phase.frames.meterUs) run.warnings.push(`phase "${step.name}": --meter: the hooks of this page have no speed meter`);
   if (capture.frames.length === 0) {
     const framed = await page.evaluate('window.frames.length');
     run.warnings.push(`phase "${step.name}": no frames recorded${framed ? ' (the page has iframes; only the top document is read)' : ''}`);
@@ -801,6 +812,11 @@ function summary(result) {
       + `script p50 ${show(f.scriptMs.p50)} ms, stalls >50 ms ${s.over50.count} (longest ${show(s.longestMs, 0)} ms)`
       + (gl.perFrame ? `; ${show(gl.perFrame.drawCalls.p50, 0)} draws, ${show(gl.perFrame.triangles.p50, 0)} triangles per frame, `
         + `${gl.totals.programsLinked} programs linked` : ''));
+    const m = f.meterUs;
+    if (m) {
+      lines.push(`  meter: a fixed loop took p50 ${show(m.p50, 0)} us (p05 ${show(m.p05, 0)}, p95 ${show(m.p95, 0)}, longest ${show(m.max, 0)}), `
+        + `${m.count} loops, spread ${m.spread === null ? '- (too few loops: record longer)' : m.spread.toFixed(2)}`);
+    }
     if (f.drawing && f.drawing.share < DRAWING_SHARE) {
       lines.push(`  drawing: ${show(f.drawing.fps)} fps (${show(f.drawing.share * 100, 0)} % of the callbacks drew)`);
     }

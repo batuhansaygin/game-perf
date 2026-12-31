@@ -4,7 +4,7 @@ description: Measure, diagnose and fix low frame rate, stutter, hitches, freezes
 license: MIT
 compatibility: The bundled scripts need Node.js 22 or newer and a Chromium-based browser (web, Electron and Android Chrome targets). For native engines the scripts read frame times and screenshots exported by the engine's own tools.
 metadata:
-  version: "0.1.3"
+  version: "0.1.4"
 ---
 
 # game-perf: more frames, same picture
@@ -30,12 +30,13 @@ Four rules hold for the whole job. They are why the user can trust the result.
 
 ## Tools
 
-Four scripts in `scripts/` next to this file (in Claude Code: `${CLAUDE_SKILL_DIR}/scripts/`). Node 22+, nothing to install.
+Five scripts in `scripts/` next to this file (in Claude Code: `${CLAUDE_SKILL_DIR}/scripts/`). Node 22+, nothing to install.
 
 | Tool | Use |
 |---|---|
 | `env.mjs` | Can timings on this machine be trusted right now? |
 | `probe.mjs` | Run a scenario in a real browser (or attach to Electron, WebView2, Android Chrome) and record frames, stalls and their causes, GPU counters, pictures. |
+| `waits.mjs` | Read a trace of the probe: inside its frame callbacks, did the main thread run or was it off the processor, and how much processor time did the browser's GPU process spend on the page's commands. |
 | `compare.mjs` | Frame-time statistics from any source; A/B verdicts that do not call noise a gain; count budgets. |
 | `parity.mjs` | Prove that pictures did not change, against the noise of the unchanged build. |
 
@@ -59,7 +60,7 @@ If your number disagrees with theirs, close the gap first. The usual differences
 
 Measurements that someone hands you get the same check: if they were taken in another state than the complaint (another power mode, window, build or machine), they neither reproduce nor explain it. Then no cause is established. Say so, name the run that settles it and stop there: no change plan and no quality offers before a cost is measured in the user's state (`references/report-template.md`, "When the cause is not established").
 
-End this step with two to five named scenarios that cover the complaint: the steady scene, the moment that hitches, the first visit, the heaviest case. They stay fixed for the whole job, because numbers from different scenarios cannot be compared.
+End this step with two to five named scenarios that cover the complaint: the steady scene, the moment that hitches, the first visit, the heaviest case. Take them from what the user does, in their order (the page that opens, the first change of scene, a change of quality level, the slow pass through the densest place); a settled, repeated scene alone is the best case, which nobody meets first. They stay fixed for the whole job, because numbers from different scenarios cannot be compared.
 
 ### 2. Check the measuring conditions
 

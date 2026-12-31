@@ -1,7 +1,7 @@
 // Turns the raw capture of hooks.js into the output shape of the tools. Times become milliseconds
 // from the start of the phase.
 
-import { frameStats, percentile, stallStats } from './stats.mjs';
+import { frameStats, meterStats, percentile, stallStats } from './stats.mjs';
 
 const GC_DROP_BYTES = 8 * 1024 * 1024;
 const LONG_OVERLAP_MS = 25;
@@ -228,6 +228,7 @@ export function buildPhase(capture, { raw = false, name = capture.name, openAtEn
     frames: {
       ...stats,
       scriptMs: spread(capture.cbMs, [50, 95]),
+      ...(capture.meter ? { meterUs: meterStats(capture.meter) } : {}),
       idle: capture.idle,
       idleShare: durationMs > 0 ? Math.min(1, capture.idle.totalMs / durationMs) : 0,
       ...(drawing ? { drawing } : {}),

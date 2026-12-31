@@ -242,6 +242,39 @@ describe('probe in a browser', { skip }, () => {
     assert.ok((parsed.traceEvents ?? parsed).length > 100);
   });
 
+  test('waits.mjs reads a trace that probe.mjs wrote', async () => {
+    const trace = path.join(dir, 'waits.json');
+    const run = await probe(['--url', page('draws.html?n=200'), '--warmup', '0', '--duration', '2', '--trace', trace]);
+    const { code, stdout, stderr } = await node([script('waits.mjs'), trace]);
+    assert.equal(code, 0, stderr);
+    const result = JSON.parse(stdout);
+    // Frames are told apart by the browser's own mark, so the three callbacks around one of the page's are one frame.
+    assert.equal(result.frames.splitBy, 'BeginMainThreadFrame');
+    assert.ok(result.frames.count >= run.phases[0].frames.count, `${result.frames.count} frames`);
+    assert.ok(result.frames.callbacks >= 3 * run.phases[0].frames.count);
+    assert.equal(result.frames.withThreadTime, result.frames.count);
+    assert.ok(result.frames.offCpuMs.median >= 0 && result.frames.threadMs.median > 0);
+    assert.ok(result.gpu.task.threadMs > 0, JSON.stringify(result.gpu.task));
+    assert.ok(Object.values(result.gpu.commands).some((c) => c.threadMs > 0), JSON.stringify(Object.keys(result.gpu.threads)));
+    assert.equal(result.verdict.length, 2);
+  });
+
+  // Slowed 20 times, the loop of the meter takes milliseconds: were it counted into the script time of the
+  // page, the p95 of a page that does next to nothing would rise by about one loop.
+  test('--meter times its loop and leaves the script time alone', async () => {
+    const args = ['--url', page('anim.html'), '--warmup', '0.5', '--duration', '6', '--cpu-throttle', '20'];
+    const without = await probe(args);
+    const metered = await probe([...args, '--meter']);
+    assert.equal(without.phases[0].frames.meterUs, undefined);
+    const { meterUs: meter, scriptMs, count } = metered.phases[0].frames;
+    assert.ok(meter.count >= 5 && meter.count <= Math.ceil(count / 4) + 2, `${meter.count} loops in ${count} frames`);
+    assert.ok(meter.p05 > 100 && meter.p05 <= meter.p50 && meter.p50 <= meter.p95 && meter.p50 < 1e6, JSON.stringify(meter));
+    assert.ok(meter.max >= meter.p50 && (meter.spread === null || meter.spread >= 1), JSON.stringify(meter));
+    assert.ok(meter.timerStepUs > 0 && meter.iterations > 0, JSON.stringify(meter));
+    const leak = scriptMs.p95 - without.phases[0].frames.scriptMs.p95;
+    assert.ok(leak < meter.p50 / 2000, `script p95 ${without.phases[0].frames.scriptMs.p95} -> ${scriptMs.p95} ms with a ${meter.p50} us loop`);
+  });
+
   test('--cold salts both shader languages and the picture is the same', async () => {
     const args = ['--url', page('glsl.html'), '--warmup', '0', '--duration', '0', '--shot-canvas'];
     const plain = await probe([...args, '--shot', 'plain']);

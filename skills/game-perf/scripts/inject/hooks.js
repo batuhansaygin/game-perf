@@ -4,11 +4,12 @@
  * A classic script (no imports) that records every frame, long task, heap sample and, unless switched
  * off, the WebGL calls of a page into `window.__gameperf`. Load it before the page's own scripts.
  * It reads an optional global `__gameperfConfig`:
- *   { gl: 'light' | 'full' | 'off', stacks: false, salt: null, virtualClockFps: null, three: false }
+ *   { gl: 'light' | 'full' | 'off', stacks: false, salt: null, virtualClockFps: null, three: false, meter: false }
  * `stacks` records the call sites of GL work (expensive: for attribution, not for timings).
  * `salt` (a whole number) changes every WebGL shader source, so that no compiled shader of an
  * earlier run is found in any cache. `virtualClockFps` feeds the page a fixed-step clock.
- * `three` listens to the devtools hook of three.js and keeps what announces itself.
+ * `three` listens to the devtools hook of three.js and keeps what announces itself. `meter` times a
+ * fixed loop every 4th animation frame, to show how steady the speed of the main thread itself is.
  *
  * Only raw data is collected here; statistics are computed outside the page.
  */
@@ -31,6 +32,9 @@
   const MAX_CANVAS_2D = 5000;
   const MAX_SITES = 300; // distinct call sites per kind
   const STACK_FRAMES = 6;
+  const METER_EVERY = 4; // animation frames between two runs of the speed meter's loop
+  const METER_ITERATIONS = 100000; // about 0.28 ms of plain arithmetic on a current machine
+  const MAX_METER = 50000;
 
   const config = window.__gameperfConfig || {};
   const glMode = config.gl === 'full' || config.gl === 'off' ? config.gl : 'light';
@@ -108,6 +112,7 @@
       sites: new Map(),
       siteKinds: {},
       sitesCapped: new Set(),
+      meter: [], // ms of each run of the speed meter's loop
     };
   }
 
@@ -236,6 +241,66 @@
       if (entry.ids) entry.ids.forEach(nativeCancelFrame);
       return undefined;
     };
+  }
+
+  // ---- Script speed meter ---------------------------------------------------------------------------
+
+  // The same plain arithmetic each time: no call into the browser and nothing allocated, so only the speed
+  // of this thread changes how long it takes. It runs in an animation-frame callback of its own, never
+  // between the brackets around a callback of the page: it is in no frame's script time.
+  // Without cross-origin isolation performance.now() moves in steps of 100 us, a third of a loop, so one
+  // reading says little. The browser rounds at random thresholds, so the error averages out: sums and
+  // means over many loops stay exact, and only those are judged (see meterStats in lib/stats.mjs).
+  let meterOn = Boolean(config.meter) && Boolean(nativeRequestFrame);
+  let meterStepMs = null;
+  let meterIterations = METER_ITERATIONS;
+  let meterSink = 0;
+  if (meterOn) {
+    // The smallest distance between two changes of the clock, with a bound for a clock that stands.
+    let spins = 0;
+    const change = (from) => {
+      let t = from;
+      while (t === from && spins < 5e6) {
+        spins++;
+        t = now();
+      }
+      return t;
+    };
+    for (let i = 0; i < 5; i++) {
+      const first = change(now());
+      const step = change(first) - first;
+      if (step > 0 && (meterStepMs === null || step < meterStepMs)) meterStepMs = step;
+    }
+    // A clock coarser than 100 us: a loop as much longer, up to ten times.
+    if (meterStepMs > 0.15) meterIterations *= Math.min(10, Math.ceil(meterStepMs / 0.1));
+    const values = new Float64Array(256);
+    const loop = () => {
+      let x = 0.5;
+      for (let i = 0; i < meterIterations; i++) {
+        x = x * 0.999 + values[i & 255] * 0.001 + 0.25;
+        values[(i * 7) & 255] = x - (x | 0);
+      }
+      return x;
+    };
+    for (let i = 0; i < 3; i++) meterSink += loop(); // compiled before the first run that is timed
+    // A machine that runs the loop in less than two steps of the clock gets one twice as long. Ten runs
+    // are timed together, so that the steps do not decide it.
+    const before = now();
+    for (let i = 0; i < 10; i++) meterSink += loop();
+    if (meterStepMs !== null && (now() - before) / 10 < 2 * meterStepMs) meterIterations *= 2;
+    let waited = 0;
+    const tick = () => {
+      if (!meterOn) return;
+      if (++waited === METER_EVERY) {
+        waited = 0;
+        const start = now();
+        meterSink += loop();
+        const ms = now() - start;
+        if (phase.meter.length < MAX_METER) phase.meter.push(ms);
+      }
+      nativeRequestFrame(tick);
+    };
+    nativeRequestFrame(tick);
   }
 
   // ---- Heap, visibility, long work ------------------------------------------------------------------
@@ -990,6 +1055,8 @@
       data.sites = [...phase.sites.values()].map((site) => ({ ...site }));
       data.sitesCapped = [...phase.sitesCapped];
     }
+    // The sum is read so that no compiler can drop the loop.
+    if (config.meter) data.meter = { ms: phase.meter.slice(), stepMs: meterStepMs, iterations: meterIterations, sum: meterSink };
     if (glMode === 'full') {
       data.perFrame = {};
       for (const key of FULL_COUNTERS) data.perFrame[key] = frames.map((f) => f[key]);
@@ -1099,6 +1166,7 @@
       nativeSetTimeout(() => URL.revokeObjectURL(link.href), 1000);
     },
     // Used by probe.mjs.
+    stopMeter: () => { meterOn = false; },
     totalFrames: () => totalFrames,
     phaseFrames: () => phase.frames.length,
     hasCanvas: () => contexts.length > 0 || canvases2d.length > 0 || document.querySelector('canvas') !== null,

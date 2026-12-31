@@ -21,6 +21,7 @@ It is a method plus four small tools. The method is the point: most wasted perfo
 | `skills/game-perf/references/` | The measuring and proof protocol, decision trees per symptom, fix families with their class (lossless, near-lossless, lossy), and one page per platform |
 | `skills/game-perf/scripts/env.mjs` | Can timings on this machine be trusted right now? |
 | `skills/game-perf/scripts/probe.mjs` | Runs a scenario in a real Chromium browser over the DevTools Protocol: frame times, stalls and what happened inside each, WebGL counters, pictures, cost of one scene part at a time |
+| `skills/game-perf/scripts/waits.mjs` | Reads a browser trace: did the main thread compute or was it off the processor inside its frame callbacks, and what the browser's GPU process spent on the page's commands |
 | `skills/game-perf/scripts/compare.mjs` | Frame-time statistics from any source (browser, engine CSV, device dump), A/B verdicts that do not call noise a gain, count budgets for CI |
 | `skills/game-perf/scripts/parity.mjs` | Proves that pictures did not change, against the noise of the unchanged build |
 

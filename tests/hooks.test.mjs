@@ -517,3 +517,27 @@ test('holdAt lets the page draw up to a frame and resume lets it go on', async (
   page.frame(200);
   assert.equal(ran, 4);
 });
+
+test('the speed meter runs every 4th frame in a callback of its own, only when asked for', () => {
+  const off = load();
+  off.frame(16);
+  assert.equal(off.api.snapshot().meter, undefined);
+
+  // The fake clock stands still unless the page advances it: the search for its step must end.
+  const page = load({ meter: true });
+  const raf = page.window.requestAnimationFrame;
+  const loop = () => {
+    page.advance(5);
+    raf(loop);
+  };
+  raf(loop);
+  for (let i = 1; i <= 9; i++) page.frame(i * 16);
+  const data = plain(page.api.snapshot());
+  assert.equal(data.meter.ms.length, 2);
+  assert.equal(data.meter.stepMs, null);
+  assert.equal(data.meter.iterations, 100000);
+  assert.deepEqual(data.cbMs, Array(9).fill(5), 'the meter is in no script time');
+  page.api.stopMeter();
+  for (let i = 10; i <= 20; i++) page.frame(i * 16);
+  assert.equal(page.api.snapshot().meter.ms.length, 2);
+});
