@@ -12,7 +12,7 @@ import { hideHome, relativePath } from './lib/paths.mjs';
 import { queryGpu, referenceDrift, runReference } from './lib/reference.mjs';
 import { buildPhase, DRAWING_SHARE, runEvents, topSites } from './lib/report.mjs';
 import { loadScenario } from './lib/scenario.mjs';
-import { competingProcesses, cpuBusy, loadPerCore, lowerTiming, powerChange, powerState, verdict } from './lib/system.mjs';
+import { competingProcesses, cpuBusy, loadPerCore, lowerTiming, powerChange, powerState, verdict, worsePower } from './lib/system.mjs';
 import { firstPage, openSession } from './lib/tabs.mjs';
 import { censusExpression } from './lib/three.mjs';
 import { meterWarning } from './lib/stats.mjs';
@@ -1047,7 +1047,7 @@ async function main() {
     warnings.push('emulated CPU, screen or network: a proxy for the real device, not a measurement of it');
   }
 
-  const judged = verdict({ software: gpu?.renderer ? gpu.software : null, busy: Math.max(busyBefore ?? 0, busyAfter ?? 0), power });
+  const judged = verdict({ software: gpu?.renderer ? gpu.software : null, busy: Math.max(busyBefore ?? 0, busyAfter ?? 0), power: worsePower(power, powerAfter) });
   if (options.attach && !options.refreshHz) {
     lowerTiming(judged, 'interleaved-only', 'attached browser: the refresh rate of its display is not known (see --refresh-hz)');
   }

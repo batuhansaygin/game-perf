@@ -94,7 +94,9 @@ async function main() {
   const lines = [
     `machine   ${report.cpu.model}, ${report.cpu.cores} cores, ${report.os.platform} ${report.os.release}`,
     `load      CPU ${percent(busy)} busy; power ${power.source}`
-      + `${power.lowPowerMode ? ', low-power mode' : ''}${power.thermalLimited ? ', thermally limited' : ''}`,
+      + `${power.lowPowerMode ? ', low-power mode' : ''}${power.thermalLimited ? ', thermally limited' : ''}`
+      + `${power.thermalPressure ? `, thermal pressure ${power.thermalPressure.name}` : ''}`
+      + `${power.frequencyCapped ? ', frequency capped' : ''}`,
   ];
   if (competing?.length) lines.push(`competing ${competing.map((p) => `${p.name} ${p.cpuPct} %`).join(', ')}`);
   if (report.gpu) {

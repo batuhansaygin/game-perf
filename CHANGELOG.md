@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 (2026-12-31)
+
+- **`env.mjs` and `probe.mjs` read heat on Apple silicon**: earlier versions read only the processor speed limit of `pmset -g therm`, which that hardware never reports, so a machine under heavy thermal pressure passed as clean. The new field `power.thermalPressure` is the system's own level (nominal, moderate, heavy, trapping, sleeping); from heavy up the verdict falls to `interleaved-only`, and a level that changed during a run is a warning. On Linux a processor held below its maximum frequency shows as `power.frequencyCapped`, whatever its cause (from the kernel's documentation, not field-tested).
+- **`probe.mjs` judges a run by the worse of its two power readings**: a run that ended on battery, in low-power mode or under heavy thermal pressure kept the verdict of its start.
+- **Symptoms**: "was the machine under thermal pressure, and whose heat was it" as a first question beside the power mode (A.0b), with the commands for the level and its history; the margin of a frame (its flat-out time against the refresh interval), and why a quality level without margin on the developer's machine has none anywhere; a session's long frames grouped by the script that started them before a fix is chosen; a build whose time budget is smaller than its longest step.
+- **Proof protocol**: the thermal level beside every figure; every figure about a first sight names the state of the system's shader cache (two plain runs of one page need not find the same cache); five more mistakes that have fooled people: the check that could not see heat, heat of your own making, a long run at another setting than the one named, a measuring browser that never closed, a first-sight freeze told as the everyday cost.
+
 ## 0.1.4 (2026-12-31)
 
 - **New tool, `waits.mjs`**: reads a trace of the probe and gives, per frame, the wall time of the page's frame callbacks against the time their thread really ran, the slices that hold the difference, and the processor time the browser's GPU process spent on the page's commands. For the question a CPU profile cannot settle: a callback that got longer without more script.

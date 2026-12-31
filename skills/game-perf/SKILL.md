@@ -48,7 +48,7 @@ Flags and output fields: `references/tools.md`. Read it before the first run. Fo
 
 Read the project before measuring: engine and version, how it is built and run, where the frame loop and the renderer set-up live, which quality settings and automatic quality steps exist, and what earlier measurements, performance notes or scripts the repository already holds. Reuse measured facts; do not repeat a measurement someone already made well.
 
-Pin the complaint down: where (scene, camera), when (always, in the first seconds, after minutes, on a certain action), on what (device, GPU, browser, window size, refresh rate, and whether the machine was on battery or on mains and in which power mode at that moment), and which build. Take what you can from the conversation and the repository and ask only for what cannot be found. If nobody can answer, measure under a stated assumption.
+Pin the complaint down: where (scene, camera), when (always, in the first seconds, after minutes, on a certain action), on what (device, GPU, browser, window size, refresh rate, whether the machine was on battery or on mains and in which power mode at that moment, and how hot it was: `references/symptoms.md` A.0 and A.0b), and which build. Take what you can from the conversation and the repository and ask only for what cannot be found. If nobody can answer, measure under a stated assumption.
 
 Then reproduce it the way the user runs it. For the web that means a real window of their size on the URL they open:
 
@@ -127,6 +127,7 @@ A development machine is usually far stronger than the hardware the game is play
 - State the hardware of every number. Counts transfer between machines; milliseconds do not.
 - Ask what the players use, or assume the modest case: integrated graphics, 8 GB of memory, a 1366 x 768 or 1920 x 1080 display, a mid-range phone.
 - `--cpu-throttle` approximates a slower CPU. Nothing on a strong machine approximates a weak GPU, limited memory or heat. Label emulation as emulation.
+- Your own jobs heat the machine you measure on. A laptop that runs your tests, builds and browsers beside the game is under thermal pressure for hours, and a frame without margin falls to half its rate there. Read the level with every figure and for the times the user complained (`references/symptoms.md` A.0b); a strong machine made hot is the nearest thing to a weak one that you have, so a level that only holds its rate cool has no margin for anybody.
 - Real numbers from weak devices come from `hooks.js` captures made on them. One capture from a real weak machine outweighs any amount of emulation.
 - If the game cannot reach a playable rate on weak hardware with lossless changes alone, say so plainly and offer a separate lower tier that leaves the full-quality tier untouched. Detect the hardware honestly, and never move a capable machine to the lower tier silently.
 

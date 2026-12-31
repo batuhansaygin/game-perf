@@ -14,7 +14,7 @@ Answers one question before anything is timed: can milliseconds measured on this
 node scripts/env.mjs [--headed] [--chrome <path>] [--no-browser] [--out env.json]
 ```
 
-It reports the operating system, CPU, core count and memory; the share of CPU that was busy over a one-second sample and the load per core; the busiest other processes; power source, low-power mode and thermal limit where the system exposes them; the browser's product and version; the GPU vendor and renderer strings (from CDP `SystemInfo.getInfo` and from a WebGL2 context) and whether that renderer is a software one (SwiftShader, llvmpipe, WARP, "Basic Render"); WebGL2 and WebGPU availability; and a **reference workload**: a fixed built-in WebGL2 scene timed to completion (a one-pixel read-back forces the GPU to finish), giving `reference.fillMs` (fragment-heavy) and `reference.drawMs` (draw-call-heavy), in milliseconds per frame. With `--headed` it also measures the display refresh rate and device pixel ratio in a real window.
+It reports the operating system, CPU, core count and memory; the share of CPU that was busy over a one-second sample and the load per core; the busiest other processes; power source, low-power mode, thermal limit and thermal pressure level where the system exposes them (`power.thermalPressure`: on macOS the system's own level from nominal to sleeping, the only sign of heat on Apple silicon; `power.frequencyCapped`: on Linux, a processor held below its maximum frequency by heat, a power profile or a setting); the browser's product and version; the GPU vendor and renderer strings (from CDP `SystemInfo.getInfo` and from a WebGL2 context) and whether that renderer is a software one (SwiftShader, llvmpipe, WARP, "Basic Render"); WebGL2 and WebGPU availability; and a **reference workload**: a fixed built-in WebGL2 scene timed to completion (a one-pixel read-back forces the GPU to finish), giving `reference.fillMs` (fragment-heavy) and `reference.drawMs` (draw-call-heavy), in milliseconds per frame. With `--headed` it also measures the display refresh rate and device pixel ratio in a real window.
 
 `verdict.timing` is one of:
 
@@ -160,7 +160,8 @@ validity   { timing, warnings[] }                 same meaning as env.mjs, plus 
 attach     { newTab, reloaded }                                                       with --attach
 env        browser, flags, renderer, size (the inner size the page got), sizeAsked, dpr, headed,
            uncapped, init (number of --init scripts), mocks[] { match, file, hits }, load before and after,
-           power and powerAfter { source, lowPowerMode, ... } (a change between the two is a warning),
+           power and powerAfter { source, lowPowerMode, thermalPressure, ... } (a change between the two is a warning;
+           `validity.timing` is judged by the worse of the two),
            cold { sources, salted }, virtualClockFps,
            reference { beforeMs, afterMs }         the reference workload bracketing the run
 phases[]   name, durationMs

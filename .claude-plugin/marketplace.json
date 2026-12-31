@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "game-perf: measure and fix frame rate, stutter and load time in games without changing the picture.",
-    "version": "0.1.4"
+    "version": "0.1.5"
   },
   "plugins": [
     {
