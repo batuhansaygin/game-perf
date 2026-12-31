@@ -4,7 +4,7 @@ description: Measure, diagnose and fix low frame rate, stutter, hitches, freezes
 license: MIT
 compatibility: The bundled scripts need Node.js 22 or newer and a Chromium-based browser (web, Electron and Android Chrome targets). For native engines the scripts read frame times and screenshots exported by the engine's own tools.
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
 ---
 
 # game-perf: more frames, same picture

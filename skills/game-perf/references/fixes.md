@@ -51,7 +51,7 @@ For hitches. The picture is untouched (lossless); the price is load time, memory
 
 | Fix | Use when | Watch |
 |---|---|---|
-| Compile shaders before they are needed: asynchronously while loading, or by drawing each material once out of sight | programs link during draws | every variant that will occur must be warmed, under the same lights, fog and target settings, or the real one compiles anyway; loading gets longer |
+| Compile shaders before they are needed: asynchronously while loading, or by drawing each material once out of sight | programs link during draws | every variant that will occur must be warmed, under the same lights, fog and target settings, or the real one compiles anyway; loading gets longer. Where the back end builds a pipeline per target configuration (sample count, format), warm into a target of that configuration; a build cannot be split, so outside a loading screen warming trades a freeze for stutter: pace it by a fence. A program that reports ready is linked, not built: warm by one draw per program into each kind of target, also for objects that arrive during play |
 | Keep the set of variants stable: constant light counts (intensity zero, not removal), switches as uniforms and not as compile-time defines, no change of sample count, tone mapping or fog type in play | bulk re-links after a setting or light change | a uniform switch costs a little in the shader: measure |
 | Upload textures and buffers ahead, or within a per-frame byte budget | uploads inside stalls | memory rises earlier; streaming order |
 | Decode off the main thread: images to bitmaps, meshes and compressed textures in workers | long tasks in loaders | transfer, do not copy, large buffers |

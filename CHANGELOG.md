@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2 (2026-12-31)
+
+- **Proof protocol**: a drained frame split into the main thread's own work and the graphics side (time the frame function's return as well as the read after it); a sampling profile's hot line is a question, not a cost (inclusive times of outer functions, wrapped native calls, or a count and a timer in the page); what `scriptMs` and a callback's duration cannot say.
+- **Proof protocol**: which draws pay for a freeze with an idle main thread (a synchronous round trip after each draw for a few frames, grouped by program, vertex layout and state, with the sum checked against the gap).
+- **Proof protocol**: how far the graphics process is behind the page (a fence at the start of every frame and after every hand-over, polled without waiting; a free main thread with no frame is back-pressure; ready means linked, not built); cold and warm for whatever loads during play, not only for the first screen.
+- **Proof protocol**: nine more mistakes that have fooled people: a changed sample count or format of the scene's target (seconds without a frame, no program linked, no script), a summary of "the seconds after the event" made from frames that end in them, a repeat counted as a miss by a tool that could not have seen a hit, a hot profile line taken for a cost, a census of the scene taken for a census of the frame, a callback's duration read as main-thread work, a probe that could not see the cost, two page loads compared at two views, an exotic cause for what a partial fix left behind; and the row about a scenario's address gains its other side (an input that was never named).
+- **Symptoms**: a freeze of seconds right after a quality switch with nothing linked and nothing running: pipelines per render-target configuration, and the two ways out with what each costs (one configuration for the session changes one level's edges; building the other configuration first keeps the picture and trades the freeze for stutter).
+- **Fixes**: warming where pipelines depend on the target's configuration, by drawing and not by compiling, also for objects that arrive during play.
+
 ## 0.1.1 (2026-12-31)
 
 - **Evals** (`evals/`): 16 trigger cases and 14 outcome cases for `claude plugin eval`, each outcome case a small project with one planted cause, one tempting distractor and hand-written measurement files; the results of the first rounds are in `evals/README.md`.
